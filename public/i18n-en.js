@@ -342,6 +342,13 @@ window.RUIC_EN = {
   "在 OBS 添加浏览器来源，建议 1080 × 1080。保持此工作台开启。工作台未连接时显示待机动作。": "In OBS, add a Browser source (1080 × 1080 recommended). Keep this editor open; the output shows an idle animation when the editor isn't connected.",
   "快捷表情": "Quick expressions",
 
+  "AI 主持": "AI host",
+  "跳到画布": "Skip to canvas",
+  "难过": "Sad",
+  "生气": "Angry",
+  "音素口型（识别元音）": "Phoneme lip-sync (detects vowels)",
+  "视线跟随鼠标": "Eyes follow the mouse",
+
   // ---- Export dialog ----
   "· 选择用途导出": "· choose how to export",
   "选择用途导出": "choose how to export",

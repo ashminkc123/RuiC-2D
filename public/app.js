@@ -3,6 +3,11 @@ import { parametersPanel, posePanel, scopeFor, getAt, setAt } from "./parameters
 import { ReferenceGuides } from "./guides.js";
 import { setupArt } from "./art-ui.js";
 import { motionPanel, defaultMotion } from "./part-motion.js";
+import { analyzeClip, classifyLive, mouthFrom } from "./visemes.js";
+import { setupHost, renderHost } from "./host.js";
+import { setupHotkeys } from "./hotkeys.js";
+import { setupGestures } from "./gestures.js";
+import { setupTour } from "./tour.js";
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   esc = (s) =>
@@ -41,6 +46,7 @@ let avatar = null,
   audioSource = null,
   analyser = null,
   envelope = null,
+  visemeTrack = null,
   audioBuffer = null,
   toastTimer,
   loadToken = 0,
@@ -72,14 +78,20 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), 5000);
 }
+// Fill elements marked data-t="key" with keyed strings from public/i18n.js.
+function fillKeyed(root = document) {
+  root.querySelectorAll("[data-t]").forEach((el) => (el.textContent = window.I18N?.t(el.dataset.t) ?? el.dataset.t));
+}
 function showError(e) {
   console.error(e);
   toast(e.message || String(e));
 }
-async function api(url, data, raw = false) {
+async function api(url, data, raw = false, method = null) {
   const r = await fetch(
     url,
-    data === undefined
+    method && data === undefined
+      ? { method }
+      : data === undefined
       ? {}
       : {
           method: "POST",
@@ -379,6 +391,9 @@ function expressions() {
     ["wink", "眨单眼"],
     ["halfLidded", "半闭眼"],
     ["closed", "闭眼"],
+    ["shy", "害羞"],
+    ["sad", "难过"],
+    ["angry", "生气"],
   ]
     .map(
       ([v, n]) =>
@@ -427,8 +442,11 @@ function renderInspector() {
     }
     if (state.tab === "layer")
       html += `<section class="inspector-section"><h3>表情</h3>${expressions()}</section>`;
+  } else if (state.mode === "host") {
+    renderHost($("#inspector"));
+    return;
   } else if (state.mode === "voice") {
-    html = `<div class="panel-heading"><h2>让形象跟着声音说话</h2></div><section class="inspector-section"><p>导入配音，自动分析真实音量并驱动口型。声音与动作在同一时间轴预览。</p><button class="primary full" id="voice-import" style="margin-top:16px">${icon("mic")}导入配音</button><button class="secondary full" id="voice-demo" style="margin-top:9px">试用大肥鱼1号口播</button><div class="field"><span>当前配音</span><span id="audio-name">${voice.hasAttribute("src") ? "已加载本地配音" : "尚未导入"}</span></div>${range("口型灵敏度", "mouthGain", s.mouthGain ?? 1.5, 0.3, 4)}${range("说话动作", "talkGain", s.talkGain ?? 1, 0, 2)}</section><section class="inspector-section"><h3>口型检查</h3><div class="expression-grid">${[
+    html = `<div class="panel-heading"><h2>让形象跟着声音说话</h2></div><section class="inspector-section"><p>导入配音，自动分析真实音量并驱动口型。声音与动作在同一时间轴预览。</p><button class="primary full" id="voice-import" style="margin-top:16px">${icon("mic")}导入配音</button><button class="secondary full" id="voice-demo" style="margin-top:9px">试用大肥鱼1号口播</button><div class="field"><span>当前配音</span><span id="audio-name">${voice.hasAttribute("src") ? "已加载本地配音" : "尚未导入"}</span></div>${range("口型灵敏度", "mouthGain", s.mouthGain ?? 1.5, 0.3, 4)}${range("说话动作", "talkGain", s.talkGain ?? 1, 0, 2)}${check("音素口型（识别元音）", "visemes", s.visemes !== false)}</section><section class="inspector-section"><h3>口型检查</h3><div class="expression-grid">${[
       ["auto", "自动"],
       ["closed", "闭口"],
       ["a", "张口 A"],
@@ -439,7 +457,7 @@ function renderInspector() {
       .map(([k, n]) => `<button data-mouth="${k}" class="${state.mouth === k ? "active" : ""}">${n}</button>`)
       .join(
         "",
-      )}</div><p class="inspector-note">没有声音时嘴巴自然闭合；低音量可提高灵敏度。</p></section><section class="inspector-section"><h3>表情与动作</h3>${expressions()}${check("自然呼吸与轻摆", "idle", s.idle !== false)}</section><section class="inspector-section"><h3>导出动画</h3><p>播放配音并录制 WebM；透明背景可保留 Alpha。也可在导出面板下载 PNG 和角色包。</p><button class="secondary full" id="voice-record" style="margin-top:12px">${icon("record")}录制当前动画</button></section>`;
+      )}</div><p class="inspector-note">没有声音时嘴巴自然闭合；低音量可提高灵敏度。</p></section><section class="inspector-section"><h3>表情与动作</h3>${expressions()}${check("自然呼吸与轻摆", "idle", s.idle !== false)}${check("视线跟随鼠标", "gazeFollow", s.gazeFollow === true)}</section><section class="inspector-section"><h3>导出动画</h3><p>播放配音并录制 WebM；透明背景可保留 Alpha。也可在导出面板下载 PNG 和角色包。</p><button class="secondary full" id="voice-record" style="margin-top:12px">${icon("record")}录制当前动画</button></section>`;
   } else {
     const obs =
       location.origin +
@@ -447,7 +465,7 @@ function renderInspector() {
       state.id +
       "&bg=" +
       (s.background === "checker" ? "transparent" : s.background || "transparent");
-    html = `<div class="panel-heading"><h2>实时驱动</h2><span class="pill">本机连接</span></div><section class="inspector-section"><h3>麦克风口型</h3><p>只用声音即可说话，无需开启摄像头。</p><div id="mic-status" class="device-status ${micStream ? "running" : ""}"><i class="dot"></i>${micStream ? "麦克风已连接" : "麦克风未开启"}</div><div class="meter"><b id="mic-meter"></b></div><button class="${micStream ? "secondary" : "primary"} full" id="toggle-mic">${icon("mic")}${micStream ? "关闭麦克风" : "开启麦克风"}</button>${range("口型灵敏度", "mouthGain", s.mouthGain ?? 1.5, 0.3, 4)}</section><section class="inspector-section"><h3>摄像头表情与转头</h3><div id="camera-status" class="device-status ${camStream ? "running" : ""}"><i class="dot"></i>${camStream ? "等待面部信号" : "摄像头未开启"}</div><div class="live-actions"><button class="secondary" id="toggle-camera">${icon("camera")}${camStream ? "关闭" : "开启摄像头"}</button><button class="secondary" id="calibrate">校准正面</button></div><p class="inspector-note">摄像头与音频均留在本机。先面朝正前方，再校准。</p></section><section class="inspector-section"><h3>输出到 OBS</h3><div class="url-box">${esc(obs)}</div><div class="live-actions"><button class="secondary" id="copy-obs">${icon("copy")}复制地址</button><button class="secondary" id="open-player">打开画面</button></div><p class="inspector-note">在 OBS 添加浏览器来源，建议 1080 × 1080。保持此工作台开启。工作台未连接时显示待机动作。</p></section><section class="inspector-section"><h3>快捷表情</h3>${expressions()}</section>`;
+    html = `<div class="panel-heading"><h2>实时驱动</h2><span class="pill">本机连接</span></div><section class="inspector-section"><h3>麦克风口型</h3><p>只用声音即可说话，无需开启摄像头。</p><div id="mic-status" class="device-status ${micStream ? "running" : ""}"><i class="dot"></i>${micStream ? "麦克风已连接" : "麦克风未开启"}</div><div class="meter"><b id="mic-meter"></b></div><button class="${micStream ? "secondary" : "primary"} full" id="toggle-mic">${icon("mic")}${micStream ? "关闭麦克风" : "开启麦克风"}</button>${range("口型灵敏度", "mouthGain", s.mouthGain ?? 1.5, 0.3, 4)}</section><section class="inspector-section"><h3>摄像头表情与转头</h3><div id="camera-status" class="device-status ${camStream ? "running" : ""}"><i class="dot"></i>${camStream ? "等待面部信号" : "摄像头未开启"}</div><div class="live-actions"><button class="secondary" id="toggle-camera">${icon("camera")}${camStream ? "关闭" : "开启摄像头"}</button><button class="secondary" id="calibrate">校准正面</button></div><p class="inspector-note">摄像头与音频均留在本机。先面朝正前方，再校准。</p></section><section class="inspector-section"><h3>输出到 OBS</h3><div class="url-box">${esc(obs)}</div><div class="live-actions"><button class="secondary" id="copy-obs">${icon("copy")}复制地址</button><button class="secondary" id="open-player">打开画面</button></div><p class="inspector-note">在 OBS 添加浏览器来源，建议 1080 × 1080。保持此工作台开启。工作台未连接时显示待机动作。</p></section><section class="inspector-section"><h3>快捷表情</h3>${expressions()}${check("视线跟随鼠标", "gazeFollow", s.gazeFollow === true)}<p class="inspector-note" data-hotkey-hint></p></section><section class="inspector-section" id="gesture-section"></section>`;
   }
   $("#inspector").innerHTML = html;
   icons($("#inspector"));
@@ -677,7 +695,7 @@ async function getAudioContext() {
   await audioCtx.resume();
   return audioCtx;
 }
-async function loadAudio(url, label = "本地配音") {
+async function loadAudio(url, label = "本地配音", { quiet = false } = {}) {
   state.audioLoading = true;
   $("#play").disabled = true;
   try {
@@ -697,6 +715,9 @@ async function loadAudio(url, label = "本地配音") {
       for (let i = start; i < end; i++) n += data[i] * data[i];
       envelope.push(Math.sqrt(n / Math.max(1, end - start)));
     }
+    // Vowel shapes for phoneme-aware lip-sync (public/visemes.js). Long clips are
+    // analysed for the first 10 minutes only, to keep loading fast.
+    visemeTrack = analyzeClip(data.subarray(0, Math.min(data.length, rate * 600)), rate);
     if (!audioSource) {
       audioSource = ctx.createMediaElementSource(voice);
       audioSource.connect(ctx.destination);
@@ -711,7 +732,7 @@ async function loadAudio(url, label = "本地配音") {
     pause();
     renderInspector();
     $("#audio-name") && ($("#audio-name").textContent = label);
-    toast("配音已分析，点击播放预览口型");
+    if (!quiet) toast("配音已分析，点击播放预览口型");
   } finally {
     state.audioLoading = false;
     $("#play").disabled = false;
@@ -839,7 +860,13 @@ function frame(now, schedule = true) {
     if (state.playing) {
       state.time = voice.hasAttribute("src") ? voice.currentTime : state.time + dt;
       if (state.time >= state.duration - 0.025) {
-        if (s.loop !== false) {
+        if (state.playOnce) {
+          // One-off clips (AI host replies) stop at the end instead of looping.
+          state.playOnce = false;
+          state.time = state.duration;
+          pause();
+          state.onPlayEnd?.();
+        } else if (s.loop !== false) {
           seek(0);
           if (voice.hasAttribute("src")) voice.play().catch(() => {});
         } else {
@@ -853,15 +880,20 @@ function frame(now, schedule = true) {
       idle = s.idle !== false && state.playing;
     const blink = (t + 0.7) % 4.6,
       op = s.blink !== false && idle && blink < 0.2 ? 1 - Math.sin((blink / 0.2) * Math.PI) : 1;
-    let level = 0;
-    if (envelope && state.playing)
+    let level = 0,
+      vowelFrame = null;
+    const visemesOn = s.visemes !== false;
+    if (envelope && state.playing) {
       level = clamp((envelope[Math.floor(t * 60)] || 0) * (s.mouthGain ?? 1.5) * 5);
+      if (visemesOn) vowelFrame = visemeTrack?.[Math.floor(t * 60)] || null;
+    }
     if (analyser && micStream) {
       const arr = new Float32Array(analyser.fftSize);
       analyser.getFloatTimeDomainData(arr);
       let v = 0;
       for (const f of arr) v += f * f;
       level = clamp((Math.sqrt(v / arr.length) - 0.007) * (s.mouthGain ?? 1.5) * 7);
+      if (visemesOn && level > 0.05) vowelFrame = classifyLive(arr, audioCtx.sampleRate);
       const meter = $("#mic-meter");
       if (meter) meter.style.width = level * 100 + "%";
     }
@@ -877,6 +909,15 @@ function frame(now, schedule = true) {
       mouthOpen: level,
       mouthForm: level ? Math.sin(t * 6) * 0.5 : 0,
     };
+    if (vowelFrame) Object.assign(params, mouthFrom(level, vowelFrame));
+    // Eyes (and a little of the head) follow the mouse cursor when idle.
+    if (s.gazeFollow && state.pointer && !(state.face && now - faceLastSeen < 600)) {
+      const g = state.pointer;
+      params.gazeX = clamp(g.x, -1, 1);
+      params.gazeY = clamp(-g.y, -1, 1);
+      params.angleX += g.x * 8;
+      params.angleY += -g.y * 5;
+    }
     if (state.face && now - faceLastSeen < 600)
       params = { ...params, ...state.face, mouthOpen: micStream ? level : state.face.mouthOpen };
     if (state.mouth && state.mouth !== "auto") {
@@ -898,6 +939,33 @@ function frame(now, schedule = true) {
       params.eyeLOpen = 1.15;
       params.eyeROpen = 1.15;
       params.mouthOpen = Math.max(0.4, params.mouthOpen);
+    }
+    // Added expressions (values follow the runtime's own expression presets).
+    const extra = {
+      shy: { eye: 0.78, eyeSmile: 0.5, blush: 1, browAngle: -0.5, browY: -0.1, gazeX: 0.7, gazeY: 0.35, angleZ: 5 },
+      sad: { eye: 0.78, browAngle: -0.8, browY: -0.2, gazeY: -0.35, angleY: -6 },
+      angry: { eye: 0.72, browAngle: 0.85, browY: -0.55 },
+    }[state.expression];
+    if (extra) {
+      params.eyeLOpen = Math.min(params.eyeLOpen, extra.eye);
+      params.eyeROpen = Math.min(params.eyeROpen, extra.eye);
+      for (const k of ["eyeSmile", "blush", "browAngle", "browY", "gazeX", "gazeY"])
+        if (extra[k] !== undefined) params[k] = extra[k];
+      if (extra.angleZ) params.angleZ += extra.angleZ;
+      if (extra.angleY) params.angleY += extra.angleY;
+    }
+    // One-shot head/body moves triggered by hotkeys or hand gestures (about 1.2 s).
+    if (state.move) {
+      const u = (now - state.move.start) / 1000,
+        d = 1.2;
+      if (u > d) state.move = null;
+      else {
+        const k = Math.sin((u / d) * Math.PI);
+        if (state.move.type === "nod") params.angleY += Math.sin(u * 14) * 12 * k;
+        if (state.move.type === "shake") params.angleX += Math.sin(u * 12) * 18 * k;
+        if (state.move.type === "tilt") params.angleZ += 12 * k;
+        if (state.move.type === "sway") params.bodyAngleZ += Math.sin(u * 8) * 6 * k;
+      }
     }
     if (state.mode === "make") params = { ...params, ...(state.pose || {}) };
     const sweep = state.sweep;
@@ -996,7 +1064,7 @@ async function startMic() {
       video: false,
     });
     analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
+    analyser.fftSize = 2048; // longer window so vowels can be detected (public/visemes.js)
     ctx.createMediaStreamSource(micStream).connect(analyser);
     renderInspector();
     toast("麦克风已连接，开口即可驱动口型");
@@ -1093,7 +1161,7 @@ function readTracking(result) {
   }
 }
 
-async function recordAnimation() {
+async function recordAnimation(format = "webm") {
   if (state.audioLoading) return toast("配音仍在载入，请稍候");
   if (state.recording) {
     stopRecording();
@@ -1166,9 +1234,11 @@ async function recordAnimation() {
     $("#record").innerHTML = icon("record") + "录制动画";
     try {
       const blob = new Blob(chunks, { type });
-      const r = await api(`/api/projects/${state.id}/record`, blob, true);
-      download(r.url, state.project.name + "-动画.webm");
-      toast("动画已导出为 WebM，包含当前配音");
+      if (format !== "webm") toast(window.I18N?.t("export.converting") || "Converting…");
+      const query = format === "webm" ? "" : `?format=${format}&bg=${encodeURIComponent(settings().background || "transparent")}`;
+      const r = await api(`/api/projects/${state.id}/record${query}`, blob, true);
+      download(r.url, state.project.name + "-动画." + format);
+      toast(format === "webm" ? "动画已导出为 WebM，包含当前配音" : window.I18N?.t("export.done." + format) || "Exported");
     } catch (e) {
       showError(e);
     }
@@ -1199,8 +1269,10 @@ async function exportProject() {
   } else if (state.dirty) await saveProject();
   if (state.dirty) return;
   $("#export-dialog").showModal();
-  $("#export-content").innerHTML =
-    `<p class="note">${esc(state.project.name)} · 选择用途导出</p><button class="export-option" id="download-package">${icon("layers")}<div><b>可编辑角色包 .yxavatar</b><small>包含原图、精细分层、绑定、动作与独立播放器</small></div><span class="pill">继续制作</span></button><button class="export-option" id="download-compatible">${icon("link")}<div><b>兼容 Mesh Avatar .mavatar</b><small>精细图层合并回底图，供其他 Mesh Avatar 播放器使用</small></div></button><button class="export-option" id="download-png">${icon("image")}<div><b>透明 PNG 快照</b><small>保存当前表情与姿态</small></div></button><button class="export-option" id="export-record">${icon("record")}<div><b>WebM 动画 + 配音</b><small>1080 × 1080 / 30fps · 播放结束后自动完成</small></div></button><button class="export-option" id="import-package-export">${icon("folder")}<div><b>导入已有角色包</b><small>打开 .yxavatar / .mavatar 继续使用</small></div></button><p class="note" id="export-status" style="margin-top:16px">导出文件保存到本机，不会发布到网络。</p>`;
+  const exportContent = $("#export-content");
+  exportContent.innerHTML =
+    `<p class="note">${esc(state.project.name)} · 选择用途导出</p><button class="export-option" id="download-package">${icon("layers")}<div><b>可编辑角色包 .yxavatar</b><small>包含原图、精细分层、绑定、动作与独立播放器</small></div><span class="pill">继续制作</span></button><button class="export-option" id="download-compatible">${icon("link")}<div><b>兼容 Mesh Avatar .mavatar</b><small>精细图层合并回底图，供其他 Mesh Avatar 播放器使用</small></div></button><button class="export-option" id="download-png">${icon("image")}<div><b>透明 PNG 快照</b><small>保存当前表情与姿态</small></div></button><button class="export-option" id="export-record">${icon("record")}<div><b>WebM 动画 + 配音</b><small>1080 × 1080 / 30fps · 播放结束后自动完成</small></div></button><button class="export-option" id="export-mp4">${icon("record")}<div><b data-t="export.mp4.title"></b><small data-t="export.mp4.note"></small></div><span class="pill" data-t="export.mp4.pill"></span></button><button class="export-option" id="export-gif">${icon("image")}<div><b data-t="export.gif.title"></b><small data-t="export.gif.note"></small></div></button><button class="export-option" id="import-package-export">${icon("folder")}<div><b>导入已有角色包</b><small>打开 .yxavatar / .mavatar 继续使用</small></div></button><p class="note" id="export-status" style="margin-top:16px">导出文件保存到本机，不会发布到网络。</p>`;
+  fillKeyed(exportContent);
 }
 
 let pendingImage = null,
@@ -2205,9 +2277,9 @@ $("#export-content").addEventListener("click", (e) => {
         avatar.advance(0);
         download($("#avatar").toDataURL("image/png"), state.project.name + "-透明.png");
       }
-      if (id === "export-record") {
+      if (id === "export-record" || id === "export-mp4" || id === "export-gif") {
         $("#export-dialog").close();
-        await recordAnimation();
+        await recordAnimation(id === "export-mp4" ? "mp4" : id === "export-gif" ? "gif" : "webm");
       }
       if (id === "import-package-export") $("#package-input").click();
     })(),
@@ -2292,6 +2364,53 @@ window.__studio = {
   recordAnimation,
   stopRecording,
 };
+// Mouse position relative to the avatar, for "eyes follow the cursor".
+window.addEventListener("pointermove", (e) => {
+  const r = $("#avatar").getBoundingClientRect();
+  if (!r.width) return;
+  state.pointer = {
+    x: clamp((e.clientX - (r.left + r.width / 2)) / (r.width * 0.6), -1, 1),
+    y: clamp((e.clientY - (r.top + r.height * 0.35)) / (r.height * 0.6), -1, 1),
+  };
+});
+// Shared helpers for the feature modules (AI host, hotkeys, gestures, tour).
+const studio = {
+  state,
+  $,
+  esc,
+  icon,
+  api,
+  toast,
+  showError,
+  settings,
+  changed,
+  loadAudio,
+  play,
+  pause,
+  seek,
+  setMode,
+  renderInspector,
+  recordAnimation,
+  tryPart,
+  stopPart,
+  fillKeyed,
+  move(type) {
+    state.move = { type, start: performance.now() };
+  },
+  setExpression(name) {
+    state.expression = name;
+    $$("[data-expression]").forEach((b) => b.classList.toggle("active", b.dataset.expression === name));
+  },
+  get camWorkerActive() {
+    return !!camStream;
+  },
+  cameraVideo: () => $("#camera-video"),
+};
+window.__studio.studio = studio;
+setupHost(studio);
+setupHotkeys(studio);
+setupGestures(studio);
+setupTour(studio);
 const backgroundClock = new Worker("/clock-worker.js");
 backgroundClock.onmessage = () => {
   if (document.hidden) frame(performance.now(), false);

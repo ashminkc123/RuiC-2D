@@ -7,6 +7,8 @@ import { randomUUID } from "node:crypto";
 import { validateRig } from "./validation.mjs";
 import { capabilities, createArtJob, getArtJob } from "./art-service.mjs";
 import { runPython, guardChildProcess } from "./lib/python.mjs";
+import { createAi } from "./lib/ai.mjs";
+import { convertRecording } from "./lib/convert.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)),
   PROJECTS = path.join(ROOT, "projects");
@@ -25,12 +27,16 @@ const MIME = {
   ".webp": "image/webp",
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
+  ".gif": "image/gif",
   ".wasm": "application/wasm",
   ".ttf": "font/ttf",
   ".svg": "image/svg+xml",
   ".livliv": "application/vnd.livliv.model+zip",
 };
 const locks = new Set();
+const ai = createAi(ROOT);
 function project(id) {
   if (!/^[a-zA-Z0-9_-]{1,90}$/.test(id)) throw Error("工程编号无效");
   return path.join(PROJECTS, id);
@@ -133,6 +139,8 @@ const server = http.createServer(async (req, res) => {
     )
       return send(res, 403, { error: "只接受本机工作台请求" });
     if (p === "/api/capabilities" && req.method === "GET") return send(res, 200, await capabilities(ROOT));
+    // AI talking host (lib/ai.mjs): settings, memory and chat.
+    if (p.startsWith("/api/ai/") && (await ai.route(req, res, p, { body, send }))) return;
     const artMatch = p.match(/^\/api\/art-jobs\/([a-z0-9-]+)$/);
     if (artMatch && req.method === "GET") {
       const job = getArtJob(artMatch[1]);
@@ -336,6 +344,15 @@ const server = http.createServer(async (req, res) => {
         const bytes = await body(req);
         const name = id + "-" + Date.now() + ".webm";
         await fs.writeFile(path.join(ROOT, "exports", name), bytes);
+        // Optional conversion for phones and social apps (lib/convert.mjs).
+        const format = url.searchParams.get("format");
+        if (format === "mp4" || format === "gif") {
+          const out = name.replace(/\.webm$/, "." + format);
+          await convertRecording(path.join(ROOT, "exports", name), path.join(ROOT, "exports", out), format, {
+            background: url.searchParams.get("bg") || "transparent",
+          });
+          return send(res, 200, { url: "/exports/" + out, webm: "/exports/" + name });
+        }
         return send(res, 200, { url: "/exports/" + name });
       }
       if (action === "export" && req.method === "POST") {
