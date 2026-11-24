@@ -26,6 +26,7 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".wav": "audio/wav",
+  ".zip": "application/zip",
   ".mp3": "audio/mpeg",
   ".webm": "video/webm",
   ".mp4": "video/mp4",
@@ -264,7 +265,7 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 201, { id, ...(await json(path.join(project(id), "workspace.json"))) });
     }
-    const m = p.match(/^\/api\/projects\/([^/]+)(?:\/(save|build|export|record|audio))?$/);
+    const m = p.match(/^\/api\/projects\/([^/]+)(?:\/(save|build|export|export-web|record|audio))?$/);
     if (m) {
       const [, id, action] = m,
         dir = project(id);
@@ -354,6 +355,10 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { url: "/exports/" + out, webm: "/exports/" + name });
         }
         return send(res, 200, { url: "/exports/" + name });
+      }
+      if (action === "export-web" && req.method === "POST") {
+        if (locks.has(id)) return send(res, 409, { error: "请等待工程生成完成" });
+        return send(res, 200, await python(["export-web", id]));
       }
       if (action === "export" && req.method === "POST") {
         if (locks.has(id)) return send(res, 409, { error: "请等待工程生成完成" });

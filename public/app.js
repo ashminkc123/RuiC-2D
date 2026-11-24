@@ -1271,7 +1271,7 @@ async function exportProject() {
   $("#export-dialog").showModal();
   const exportContent = $("#export-content");
   exportContent.innerHTML =
-    `<p class="note">${esc(state.project.name)} · 选择用途导出</p><button class="export-option" id="download-package">${icon("layers")}<div><b>可编辑角色包 .yxavatar</b><small>包含原图、精细分层、绑定、动作与独立播放器</small></div><span class="pill">继续制作</span></button><button class="export-option" id="download-compatible">${icon("link")}<div><b>兼容 Mesh Avatar .mavatar</b><small>精细图层合并回底图，供其他 Mesh Avatar 播放器使用</small></div></button><button class="export-option" id="download-png">${icon("image")}<div><b>透明 PNG 快照</b><small>保存当前表情与姿态</small></div></button><button class="export-option" id="export-record">${icon("record")}<div><b>WebM 动画 + 配音</b><small>1080 × 1080 / 30fps · 播放结束后自动完成</small></div></button><button class="export-option" id="export-mp4">${icon("record")}<div><b data-t="export.mp4.title"></b><small data-t="export.mp4.note"></small></div><span class="pill" data-t="export.mp4.pill"></span></button><button class="export-option" id="export-gif">${icon("image")}<div><b data-t="export.gif.title"></b><small data-t="export.gif.note"></small></div></button><button class="export-option" id="import-package-export">${icon("folder")}<div><b>导入已有角色包</b><small>打开 .yxavatar / .mavatar 继续使用</small></div></button><p class="note" id="export-status" style="margin-top:16px">导出文件保存到本机，不会发布到网络。</p>`;
+    `<p class="note">${esc(state.project.name)} · 选择用途导出</p><button class="export-option" id="download-package">${icon("layers")}<div><b>可编辑角色包 .yxavatar</b><small>包含原图、精细分层、绑定、动作与独立播放器</small></div><span class="pill">继续制作</span></button><button class="export-option" id="download-compatible">${icon("link")}<div><b>兼容 Mesh Avatar .mavatar</b><small>精细图层合并回底图，供其他 Mesh Avatar 播放器使用</small></div></button><button class="export-option" id="download-png">${icon("image")}<div><b>透明 PNG 快照</b><small>保存当前表情与姿态</small></div></button><button class="export-option" id="export-record">${icon("record")}<div><b>WebM 动画 + 配音</b><small>1080 × 1080 / 30fps · 播放结束后自动完成</small></div></button><button class="export-option" id="export-mp4">${icon("record")}<div><b data-t="export.mp4.title"></b><small data-t="export.mp4.note"></small></div><span class="pill" data-t="export.mp4.pill"></span></button><button class="export-option" id="export-gif">${icon("image")}<div><b data-t="export.gif.title"></b><small data-t="export.gif.note"></small></div></button><button class="export-option" id="export-web">${icon("link")}<div><b data-t="export.web.title"></b><small data-t="export.web.note"></small></div><span class="pill" data-t="export.mp4.pill"></span></button><a class="text-btn" id="preview-web" target="_blank" rel="noopener" href="/share.html?project=${encodeURIComponent(state.id)}" data-t="export.web.preview" style="display:block;margin:2px 0 10px"></a><button class="export-option" id="import-package-export">${icon("folder")}<div><b>导入已有角色包</b><small>打开 .yxavatar / .mavatar 继续使用</small></div></button><p class="note" id="export-status" style="margin-top:16px">导出文件保存到本机，不会发布到网络。</p>`;
   fillKeyed(exportContent);
 }
 
@@ -2280,6 +2280,12 @@ $("#export-content").addEventListener("click", (e) => {
       if (id === "export-record" || id === "export-mp4" || id === "export-gif") {
         $("#export-dialog").close();
         await recordAnimation(id === "export-mp4" ? "mp4" : id === "export-gif" ? "gif" : "webm");
+      }
+      if (id === "export-web") {
+        $("#export-status").textContent = window.I18N?.t("export.web.busy") ?? "";
+        const r = await api("/api/projects/" + state.id + "/export-web", {});
+        download(r.url, state.project.name + "-web.zip");
+        $("#export-status").textContent = window.I18N?.t("export.web.done") ?? "";
       }
       if (id === "import-package-export") $("#package-input").click();
     })(),

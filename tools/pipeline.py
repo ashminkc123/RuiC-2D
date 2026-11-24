@@ -744,6 +744,38 @@ def export(i):
     return {"url": "/exports/" + name, "compatibleUrl": "/exports/" + compat}
 
 
+def export_web(i):
+    """Zip a self-contained web page of the character, ready to upload to a free
+    static host (Netlify Drop, GitHub Pages, itch.io) to get a shareable link.
+    Only the rig and the built layers are included, not the original source image."""
+    p = project(i)
+    v = load(p / "workspace.json")
+    name = i + "-" + str(int(time.time())) + "-web.zip"
+    dest = ROOT / "exports" / name
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in (p / "built").rglob("*"):
+            if f.is_file() and f.suffix.lower() in [".png", ".json"] and not f.name.startswith("."):
+                z.write(f, "character/" + str(f.relative_to(p)))
+        for f in ["rig.json", "workspace.json", "voice.wav"]:
+            if (p / f).exists():
+                z.write(p / f, "character/" + f)
+        z.write(ROOT / "public" / "share.html", "index.html")
+        for f in ["share.js", "i18n.js", "i18n-en.js", "vendor/mesh-avatar.js", "vendor/LICENSE-mesh-avatar.txt"]:
+            z.write(ROOT / "public" / f, f)
+        z.writestr(
+            "README.txt",
+            "Shareable web page for \"%s\" made with RuiC-2D.\n\n"
+            "To get a link you can share:\n"
+            "  - Netlify Drop: unzip, then drag the folder onto https://app.netlify.com/drop\n"
+            "  - GitHub Pages: put these files in a repository and enable Pages\n"
+            "  - itch.io: upload this zip as an HTML project\n\n"
+            "To test on your computer: run  python3 -m http.server 8080  in this folder and open\n"
+            "http://127.0.0.1:8080/  (opening index.html directly from disk won't load the files).\n\n"
+            "Only publish characters you have the rights to share.\n" % v.get("name", i),
+        )
+    return {"url": "/exports/" + name}
+
+
 def import_project(i, archive):
     p = project(i)
     p.mkdir()
@@ -813,6 +845,8 @@ if __name__ == "__main__":
             result = {"ok": True}
         elif cmd == "export":
             result = export(i)
+        elif cmd == "export-web":
+            result = export_web(i)
         elif cmd == "import":
             import_project(i, sys.argv[3])
             result = {"ok": True}

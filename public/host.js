@@ -92,6 +92,17 @@ I.add({
   "export.mp4.pill": { en: "Share", zh: "分享" },
   "export.gif.title": { en: "Animated GIF", zh: "GIF 动图" },
   "export.gif.note": { en: "Looping, silent, 540 px · up to 15 seconds", zh: "循环、无声、540 像素 · 最长 15 秒" },
+  "export.web.title": { en: "Shareable web page (.zip)", zh: "可分享网页（.zip）" },
+  "export.web.note": {
+    en: "Upload to Netlify Drop, GitHub Pages or itch.io to get a link anyone can open",
+    zh: "上传到 Netlify Drop、GitHub Pages 或 itch.io，即可获得任何人都能打开的链接",
+  },
+  "export.web.preview": { en: "Preview the web page ↗", zh: "预览网页 ↗" },
+  "export.web.busy": { en: "Packing the web page…", zh: "正在打包网页…" },
+  "export.web.done": {
+    en: "Web page exported. See README.txt inside the zip for how to publish it.",
+    zh: "网页已导出。发布方法见压缩包里的 README.txt。",
+  },
   "export.converting": { en: "Recording finished — converting…", zh: "录制完成，正在转换…" },
   "export.done.mp4": { en: "Exported as MP4", zh: "已导出 MP4" },
   "export.done.gif": { en: "Exported as GIF", zh: "已导出 GIF" },
