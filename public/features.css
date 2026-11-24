@@ -1,0 +1,10 @@
+/* Styles for features added in the ICT313 project (language switch, AI host,
+   hotkeys, accessibility). Kept separate from the original style.css. */
+.lang-switch {
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line, #353c4b);
+  background: var(--panel2, #252a37);
+  color: var(--text, #edf0f8);
+}

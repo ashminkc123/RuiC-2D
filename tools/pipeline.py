@@ -711,7 +711,7 @@ def export(i):
         for f in p.rglob("*"):
             if f.is_file() and f.suffix.lower() in [".png", ".json", ".wav"] and not f.name.startswith("."):
                 z.write(f, str(f.relative_to(p)))
-        for f in ["player.html", "player.js", "vendor/mesh-avatar.js", "vendor/LICENSE-mesh-avatar.txt"]:
+        for f in ["player.html", "player.js", "i18n.js", "i18n-en.js", "vendor/mesh-avatar.js", "vendor/LICENSE-mesh-avatar.txt"]:
             z.write(ROOT / "public" / f, "player/" + f)
         z.writestr(
             "README.txt",

@@ -132,7 +132,7 @@ export class ReferenceGuides {
     c.lineTo(px, py + 9);
     c.stroke();
     c.fillStyle = "#ffd6a6";
-    c.fillText("头部支点", px + 12, py + 4);
+    c.fillText(window.I18N?.tr("头部支点") ?? "头部支点", px + 12, py + 4);
   }
   export(step = 50) {
     if (!this.image) return null;

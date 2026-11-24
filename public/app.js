@@ -797,7 +797,7 @@ function drawTimeline() {
   } else {
     c.fillStyle = "#9db2d3";
     c.font = "10px Harmony,sans-serif";
-    c.fillText("导入配音，自动生成口型驱动", 16, ruler + row / 2 + 3);
+    c.fillText(window.I18N?.tr("导入配音，自动生成口型驱动") ?? "导入配音，自动生成口型驱动", 16, ruler + row / 2 + 3);
   }
   const channels = ["eyeLOpen", "bodyAngleZ", "tail"];
   for (const k of state.project?.keyframes || []) {
