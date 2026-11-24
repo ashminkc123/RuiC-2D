@@ -1237,7 +1237,7 @@ async function recordAnimation(format = "webm") {
       if (format !== "webm") toast(window.I18N?.t("export.converting") || "Converting…");
       const query = format === "webm" ? "" : `?format=${format}&bg=${encodeURIComponent(settings().background || "transparent")}`;
       const r = await api(`/api/projects/${state.id}/record${query}`, blob, true);
-      download(r.url, state.project.name + "-动画." + format);
+      download(r.url, fileName("动画", format));
       toast(format === "webm" ? "动画已导出为 WebM，包含当前配音" : window.I18N?.t("export.done." + format) || "Exported");
     } catch (e) {
       showError(e);
@@ -1256,11 +1256,22 @@ function stopRecording() {
     pause();
   }
 }
+// Download file names follow the interface language and avoid characters that
+// some systems reject, e.g. "Big Fat Fish No.1-animation.mp4".
+function fileName(suffix, ext) {
+  const tr = (t) => window.I18N?.tr(t) ?? t;
+  const base = tr(state.project?.name || "avatar") + (suffix ? "-" + tr(suffix) : "");
+  return base.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() + "." + ext;
+}
 function download(url, name) {
   const a = document.createElement("a");
   a.href = url;
   if (name) a.download = name;
+  // Attached to the page so every browser keeps the suggested file name.
+  a.hidden = true;
+  document.body.append(a);
   a.click();
+  a.remove();
 }
 async function exportProject() {
   if (state.needsBuild) {
@@ -2024,7 +2035,7 @@ bind("#focus-part", () => {
 });
 bind("#export-grid", () => {
   const url = guides.export(guides.step);
-  if (url) download(url, state.project.name + "-坐标网格.png");
+  if (url) download(url, fileName("坐标网格", "png"));
 });
 stage.addEventListener(
   "wheel",
@@ -2269,13 +2280,13 @@ $("#export-content").addEventListener("click", (e) => {
         const r = await api("/api/projects/" + state.id + "/export", {});
         download(
           id === "download-package" ? r.url : r.compatibleUrl,
-          state.project.name + (id === "download-package" ? ".yxavatar" : ".mavatar"),
+          fileName("", id === "download-package" ? "yxavatar" : "mavatar"),
         );
         $("#export-status").textContent = "角色包已导出。包含本地原图及已保存的分层数据。";
       }
       if (id === "download-png") {
         avatar.advance(0);
-        download($("#avatar").toDataURL("image/png"), state.project.name + "-透明.png");
+        download($("#avatar").toDataURL("image/png"), fileName("透明", "png"));
       }
       if (id === "export-record" || id === "export-mp4" || id === "export-gif") {
         $("#export-dialog").close();
@@ -2284,7 +2295,7 @@ $("#export-content").addEventListener("click", (e) => {
       if (id === "export-web") {
         $("#export-status").textContent = window.I18N?.t("export.web.busy") ?? "";
         const r = await api("/api/projects/" + state.id + "/export-web", {});
-        download(r.url, state.project.name + "-web.zip");
+        download(r.url, fileName("web", "zip"));
         $("#export-status").textContent = window.I18N?.t("export.web.done") ?? "";
       }
       if (id === "import-package-export") $("#package-input").click();

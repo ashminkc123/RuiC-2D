@@ -1,3 +1,49 @@
+# RuiC-2D — English edition with an AI talking host
+
+> **ICT313 IT Engaged Project.** This is an improved fork of [RuiC-2D](https://github.com/HRuiCcc/RuiC-2D) by HRuiCcc (MIT licence). The original project's description, in Chinese, follows below. For exactly what was added and how it works, see [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md).
+
+Turn one anime illustration into a 2D character that blinks, talks, chats with an AI and appears on your stream. It runs entirely on your own computer.
+
+## What's new in this fork
+- **English interface** with an English / 中文 switch
+- **AI talking host:** chat with your character; it answers out loud, lip-syncs and changes expression to match its mood
+  - personalities: cheerful idol, sarcastic cat, **anime guide** (real recommendations from AniList), study buddy, custom
+  - memory you can view and delete
+  - works **offline with no API key** (demo mode), or with Ollama (free, local), OpenAI, Anthropic or any OpenAI-compatible server
+  - content filter on viewer input and AI output
+- **Vowel-aware lip-sync** using linear prediction (LPC) formant analysis
+- **Twitch chat co-host:** viewers type `!ask …` and the host answers (read-only)
+- **Hand-gesture** and **keyboard** shortcuts for expressions and moves; new shy / sad / angry expressions; eyes follow the mouse
+- **Export to MP4, GIF** and a **shareable web page**
+- **Guided first-run tour**, accessibility fixes (axe: 0 WCAG A/AA violations), **Windows one-click launcher**
+- **65 automated tests** (up from 6), run on Linux and Windows by GitHub Actions
+
+## Quick start
+Requirements: Node.js 20+, Python 3.10+, FFmpeg, and Chrome or Edge.
+
+- **Windows:** double-click `Start RuiC-2D (Windows).bat`.
+- **macOS:** double-click `启动RuiC-2D.command`.
+- **Any system:** `npm run setup` (once), then `npm start`, and open http://127.0.0.1:8796.
+- **Optional:** `npm run setup:gestures` downloads the hand-gesture model (~8 MB).
+
+Run the tests with `npm test`.
+
+## Documentation
+- [User manual](docs/USER-MANUAL.md)
+- [What was added and how it works](docs/IMPROVEMENTS.md)
+- [Test report](docs/TESTING.md)
+- [User testing kit](docs/USER-TESTING.md)
+- [AI use log](docs/AI-USE-LOG.md)
+
+## Licences and credits
+- Code: MIT. The original © 2026 HRuiCcc; the modifications are released under the same licence.
+- The bundled LivLiv characters are **non-commercial only** and need attribution (`characters/LICENSE.md`). The sample character "大肥鱼1号" belongs to the original author. Use your own art for anything commercial.
+- MediaPipe: Apache 2.0. AniList API: free for non-commercial use.
+
+---
+
+# 原始说明 (original README)
+
 # RuiC-2D
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
