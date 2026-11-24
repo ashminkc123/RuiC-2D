@@ -46,7 +46,16 @@ Open the **AI host** tab:
 - **OpenAI** or **Anthropic Claude:** paste your API key. It's stored only on this computer and never shown again. These services charge per use.
 - **Other OpenAI-compatible:** enter the base URL and model of any compatible server (LM Studio, OpenRouter and others).
 
-Voices: **Demo babble** (offline, cute game-style), **Computer's built-in voice** (offline, real words; Linux needs `espeak-ng`), or **OpenAI voices** (needs a key).
+Voices:
+- **Demo babble:** offline, cute game-style gibberish (not real words).
+- **Computer's built-in voice:** offline, real words. Linux needs `espeak-ng`.
+- **OpenAI voices:** needs an OpenAI key.
+- **ElevenLabs:** the most natural voices, with thousands to choose from.
+  1. Get an API key from your ElevenLabs account (Profile → API keys) and paste it in.
+  2. Optionally, paste a **Voice ID** from the ElevenLabs Voice Library (Voices → ⋯ → Copy voice ID). An anime-style or your own cloned voice works well.
+  3. Leave **Voice model** as `eleven_multilingual_v2` (supports English and Chinese), or use `eleven_flash_v2_5` for faster, cheaper replies.
+
+  ElevenLabs charges per character, and the free plan has a monthly character limit. If a voice service fails (wrong key, no credit, no internet), the host uses the demo voice and shows why under the reply.
 
 > **Privacy:** with OpenAI, Anthropic or another online service, your messages and remembered facts are sent to that company. Don't share private information.
 

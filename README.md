@@ -10,13 +10,14 @@ Turn one anime illustration into a 2D character that blinks, talks, chats with a
   - personalities: cheerful idol, sarcastic cat, **anime guide** (real recommendations from AniList), study buddy, custom
   - memory you can view and delete
   - works **offline with no API key** (demo mode), or with Ollama (free, local), OpenAI, Anthropic or any OpenAI-compatible server
+  - voices: offline demo, the computer's own voice, OpenAI or **ElevenLabs**
   - content filter on viewer input and AI output
 - **Vowel-aware lip-sync** using linear prediction (LPC) formant analysis
 - **Twitch chat co-host:** viewers type `!ask …` and the host answers (read-only)
 - **Hand-gesture** and **keyboard** shortcuts for expressions and moves; new shy / sad / angry expressions; eyes follow the mouse
 - **Export to MP4, GIF** and a **shareable web page**
 - **Guided first-run tour**, accessibility fixes (axe: 0 WCAG A/AA violations), **Windows one-click launcher**
-- **65 automated tests** (up from 6), run on Linux and Windows by GitHub Actions
+- **67 automated tests** (up from 6), run on Linux and Windows by GitHub Actions
 
 ## Quick start
 Requirements: Node.js 20+, Python 3.10+, FFmpeg, and Chrome or Edge.

@@ -31,7 +31,7 @@ This document separates **what already existed** from **what was added**, explai
 | 7 | AniMatch anime guide grounded in AniList | `lib/anime.mjs` | `tests/anime.test.mjs` |
 | 8 | Content filter (input and output) | `lib/moderation.mjs` | `tests/moderation.test.mjs` |
 | 9 | Choice of AI provider (offline demo, OpenAI, Anthropic, Ollama, any OpenAI-compatible) | `lib/ai.mjs` | `tests/ai.test.mjs` |
-| 10 | Speech: offline demo voice, the computer's own voice, OpenAI voices | `lib/babble.mjs`, `lib/tts.mjs` | `tests/voice.test.mjs` |
+| 10 | Speech: offline demo voice, the computer's own voice, OpenAI voices, ElevenLabs | `lib/babble.mjs`, `lib/tts.mjs` | `tests/voice.test.mjs`, `tests/ai.test.mjs` |
 | 11 | Phoneme (vowel) lip-sync | `public/visemes.js` | `tests/voice.test.mjs` |
 | 12 | Twitch chat co-host (read-only) | `public/twitch.js` | `tests/twitch.test.mjs` |
 | 13 | Hand-gesture shortcuts | `public/gestures.js`, `public/mediapipe/gesture-worker.js` | `tests/ui-logic.test.mjs` |
@@ -44,7 +44,7 @@ This document separates **what already existed** from **what was added**, explai
 | 20 | Windows one-click launcher | `Start RuiC-2D (Windows).bat` | manual (Windows) |
 | 21 | Automated tests on every push (Linux + Windows) | `.github/workflows/ci.yml` | — |
 
-Automated tests went from **6 to 65**.
+Automated tests went from **6 to 67**.
 
 ## How the main features work
 
@@ -70,7 +70,8 @@ Design decisions:
 - **Structured output.** The model is asked for JSON with an `emotion` from a fixed list. That drives the avatar's expression. If a model ignores the format, `parseModelReply` falls back to plain text and `guessEmotion` picks an expression.
 - **Grounded recommendations.** The anime guide may only recommend titles from a candidate list fetched from AniList, so it can't invent shows. Adult and ecchi titles are filtered out. If AniList is unreachable, a clearly labelled offline list is used.
 - **Keys stay local.** API keys are stored in `.data/ai.json` (git-ignored, file mode 600) and never returned to the browser. Environment variables `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` also work.
-- **Failure is graceful.** If the AI service or voice fails, the demo answers instead and the reason is shown.
+- **Failure is graceful.** If the AI service or voice fails, the demo answers instead and the reason is shown under the reply.
+- **Any voice service becomes a WAV.** OpenAI and ElevenLabs audio is converted to 24 kHz mono WAV with FFmpeg, so the same lip-sync code works for every provider. ElevenLabs is asked for MP3 because that format is available on every plan. A saved API key is only reused for the same service, so switching from OpenAI to ElevenLabs never sends the OpenAI key to ElevenLabs.
 - **Queue.** Replies are queued so the avatar never talks over itself.
 
 ### Phoneme lip-sync (feature 11)

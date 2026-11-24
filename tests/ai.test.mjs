@@ -152,3 +152,37 @@ test("unsafe model output is replaced before it is spoken", async () => {
   assert.equal(r.emotion, "shy");
   await ai.saveConfig({ chat: { provider: "demo", apiKey: "-" } });
 });
+
+test("ElevenLabs voice: correct request, key header, WAV for lip-sync", { skip: (await import("node:child_process")).spawnSync("ffmpeg", ["-version"]).status !== 0 && "FFmpeg not installed" }, async () => {
+  const { babbleWav } = await import("../lib/babble.mjs");
+  let req;
+  const fetchImpl = async (url, init) => {
+    req = { url, body: JSON.parse(init.body), headers: init.headers };
+    return new Response(babbleWav("hello"), { headers: { "Content-Type": "audio/mpeg" } });
+  };
+  const ai = createAi(root, { fetchImpl });
+  const cfg = await ai.saveConfig({ tts: { provider: "elevenlabs", apiKey: "el-key-1234", voice: "VOICE123" } });
+  assert.equal(cfg.tts.apiKey, undefined, "key not returned");
+  const r = await ai.chat({ message: "Hi!", personality: "idol" });
+  assert.equal(r.voice, "elevenlabs", r.note || "");
+  assert.equal(req.url, "https://api.elevenlabs.io/v1/text-to-speech/VOICE123?output_format=mp3_44100_128");
+  assert.equal(req.headers["xi-api-key"], "el-key-1234");
+  assert.equal(req.body.model_id, "eleven_multilingual_v2");
+  assert.equal(req.body.text, r.reply);
+  const wav = await fs.readFile(path.join(root, r.audioUrl));
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+  // Switching service without a new key must not reuse the old key.
+  const switched = await ai.saveConfig({ tts: { provider: "openai" } });
+  assert.equal(switched.tts.hasKey, false);
+  await ai.saveConfig({ tts: { provider: "demo", apiKey: "-" } });
+});
+
+test("ElevenLabs failure falls back to the demo voice and reports why", async () => {
+  const fetchImpl = async () => new Response("invalid api key", { status: 401 });
+  const ai = createAi(root, { fetchImpl });
+  await ai.saveConfig({ tts: { provider: "elevenlabs", apiKey: "bad" } });
+  const r = await ai.chat({ message: "Hi!", personality: "idol" });
+  assert.equal(r.voice, "demo");
+  assert.match(r.note, /ElevenLabs error 401/);
+  await ai.saveConfig({ tts: { provider: "demo", apiKey: "-" } });
+});

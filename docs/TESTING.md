@@ -10,12 +10,12 @@ Run with `npm test` (and `npm run check` for a syntax check of every script). Gi
 | `tests/moderation.test.mjs` | Allowed messages, slurs/explicit words incl. leetspeak, prompt injection, links, length, custom words | 7 |
 | `tests/twitch.test.mjs` | IRC parsing, tag unescaping, `!ask` trigger, cooldowns, anonymous read-only connection | 7 |
 | `tests/anime.test.mjs` | Mood → genre, "like X" title detection, AniList recommendations (mocked), adult/ecchi filtering, offline fallback | 5 |
-| `tests/ai.test.mjs` | JSON parsing, emotion fallback, prompts, demo brain, key masking, memory, filtering before the model, OpenAI and Anthropic request formats, failure fallback, unsafe output replaced | 12 |
+| `tests/ai.test.mjs` | JSON parsing, emotion fallback, prompts, demo brain, key masking, memory, filtering before the model, OpenAI and Anthropic request formats, ElevenLabs voice request and fallback, keys not reused across services, failure fallback, unsafe output replaced | 14 |
 | `tests/ui-logic.test.mjs` | Hotkey mapping, gesture debounce, every emotion/gesture maps to a real expression | 3 |
 | `tests/convert.test.mjs` | MP4/GIF settings; real FFmpeg conversion of a transparent VP9 clip with pixel checks | 3 |
 | `tests/i18n.test.mjs` | Phrase/fragment/pattern translation, Chinese mode unchanged, keyed strings, every phrase in the editor HTML translated | 5 |
 | `tests/api.test.mjs` | Real server: keys never returned, chat + WAV, origin check, memory delete, web export contents, MP4 upload conversion, static files | 7 |
-| **Total** | | **65 passing** |
+| **Total** | | **67 passing** |
 
 **Bugs found by these tests and fixed during development:**
 - Vowel detection failed at 44.1 kHz because of fractional sample indexes.
@@ -46,6 +46,7 @@ These were scripted with Playwright against the running app (results from 24 Nov
 | Real AI services (OpenAI, Anthropic, Ollama) | Needs keys / internet; request formats are covered by mocked tests | Add a key or run Ollama; ask 5 questions; check emotions and the anime guide |
 | AniList live data | No internet in the build environment; parsing is covered by mocked tests | Ask the anime guide for "something like Frieren" |
 | Computer's built-in voice | Not installed in the build environment | Choose it in AI settings on Windows/macOS |
+| ElevenLabs with a real key | Needs a key and internet; request format covered by a mocked test | Paste your key, pick a voice ID, say hello; check the mouth matches the voice |
 | Hand gestures with a real camera | Needs a camera and the downloaded model | `npm run setup:gestures`, Live → camera → gestures |
 | Twitch co-host on a real channel | Network-dependent; protocol covered by a simulated socket | Connect to your channel, type `!ask hello` from another account |
 | Windows launcher | Built on Linux | Double-click on a Windows PC without the app running |

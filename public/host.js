@@ -36,6 +36,7 @@ I.add({
   "host.offlineAnime": { en: "Offline sample data (AniList unreachable)", zh: "离线示例数据（无法连接 AniList）" },
   "host.basedOn": { en: "Based on {title}", zh: "参考《{title}》" },
   "host.filtered": { en: "Filtered — not sent to the AI", zh: "已过滤，未发送给 AI" },
+  "host.voiceFallback": { en: "Voice service failed, so the demo voice was used: {why}", zh: "语音服务出错，已改用演示语音：{why}" },
   "host.fallback": { en: "The AI service failed, so the offline demo answered.", zh: "AI 服务出错，已由离线演示回答。" },
   "host.memory": { en: "Memory", zh: "记忆" },
   "host.memoryOn": { en: "Remember facts about me between chats", zh: "在对话之间记住关于我的事" },
@@ -54,6 +55,12 @@ I.add({
   "host.keySaved": { en: "Saved: {hint} (leave blank to keep, '-' to remove)", zh: "已保存：{hint}（留空保留，填 - 删除）" },
   "host.ttsProvider": { en: "Voice", zh: "语音" },
   "host.voiceName": { en: "Voice name (optional)", zh: "音色名称（可选）" },
+  "host.voiceId": { en: "Voice ID", zh: "音色 ID" },
+  "host.voiceIdHelp": {
+    en: "Copy a voice ID from your ElevenLabs Voice Library (Voices → ⋯ → Copy voice ID). Leave blank for the default voice.",
+    zh: "从 ElevenLabs 音色库复制音色 ID（Voices → ⋯ → Copy voice ID）。留空则使用默认音色。",
+  },
+  "host.ttsModel": { en: "Voice model", zh: "语音模型" },
   "host.blocked": { en: "Extra blocked words (one per line)", zh: "额外屏蔽词（每行一个）" },
   "host.save": { en: "Save settings", zh: "保存设置" },
   "host.saved": { en: "AI settings saved on this computer", zh: "AI 设置已保存到本机" },
@@ -257,7 +264,8 @@ export function renderHost(container) {
       ${
         c.tts.provider === "demo"
           ? ""
-          : `<label class="host-field"><span>${esc(t("host.voiceName"))}</span><input id="host-tts-voice" value="${esc(c.tts.voice)}" placeholder="${esc(ttsPreset.voice || "")}" autocomplete="off"></label>
+          : `<label class="host-field"><span>${esc(t(ttsPreset.voiceIsId ? "host.voiceId" : "host.voiceName"))}</span><input id="host-tts-voice" value="${esc(c.tts.voice)}" placeholder="${esc(ttsPreset.voice || "")}" autocomplete="off" data-i18n-skip></label>
+      ${ttsPreset.voiceIsId ? `<p class="inspector-note">${esc(t("host.voiceIdHelp"))}</p><label class="host-field"><span>${esc(t("host.ttsModel"))}</span><input id="host-tts-model" value="${esc(c.tts.model)}" placeholder="${esc(ttsPreset.model || "")}" autocomplete="off" data-i18n-skip></label>` : ""}
       ${
         ttsPreset.needsKey
           ? `<label class="host-field"><span>${esc(t("host.apiKey"))}</span><input id="host-tts-key" type="password" autocomplete="off" placeholder="${esc(c.tts.hasKey ? t("host.keySaved", { hint: c.tts.keyHint }) : "sk-…")}"></label>`
@@ -298,7 +306,7 @@ function logHtml() {
             .map((a) => (a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>` : `<span>${esc(a.title)}</span>`))
             .join("")}</div></div>`
         : "";
-      return `<div class="host-msg bot"><b>${esc(m.who)}</b><span class="host-emotion">${esc(t("emotion." + m.emotion))}</span><p>${esc(m.text)}</p>${anime}${m.fallback ? `<small class="warn">${esc(t("host.fallback"))}</small>` : ""}${
+      return `<div class="host-msg bot"><b>${esc(m.who)}</b><span class="host-emotion">${esc(t("emotion." + m.emotion))}</span><p>${esc(m.text)}</p>${anime}${m.fallback ? `<small class="warn">${esc(t("host.fallback"))}</small>` : ""}${m.voiceFallback ? `<small class="warn">${esc(t("host.voiceFallback", { why: m.voiceFallback }))}</small>` : ""}${
         m.audioUrl
           ? `<div class="host-msg-actions"><button class="text-btn" data-host-replay="${i}">${esc(t("host.replay"))}</button><button class="text-btn" data-host-record="${i}">${esc(t("host.record"))}</button></div>`
           : ""
@@ -387,6 +395,7 @@ async function next() {
     audioUrl: r.audioUrl,
     anime: r.anime,
     fallback: r.provider === "demo" && host.config?.chat.provider !== "demo",
+    voiceFallback: /voice-fallback: /.test(r.note || "") ? r.note.split("voice-fallback: ")[1].slice(0, 160) : null,
   };
   host.log.push(entry);
   if (r.remembered) host.memory = (await S.api("/api/ai/memory").catch(() => ({ facts: host.memory }))).facts;
@@ -441,7 +450,7 @@ async function saveSettings() {
   const v = (id) => document.querySelector(id)?.value;
   const body = {
     chat: { provider: v("#host-chat-provider"), model: v("#host-chat-model"), baseUrl: v("#host-chat-base"), apiKey: v("#host-chat-key") || "" },
-    tts: { provider: v("#host-tts-provider"), voice: v("#host-tts-voice"), apiKey: v("#host-tts-key") || "" },
+    tts: { provider: v("#host-tts-provider"), voice: v("#host-tts-voice"), model: v("#host-tts-model"), apiKey: v("#host-tts-key") || "" },
     extraBlockedWords: (v("#host-blocked") || "").split("\n").map((w) => w.trim()).filter(Boolean),
   };
   if (document.querySelector("#host-custom")) body.customPrompt = v("#host-custom");
