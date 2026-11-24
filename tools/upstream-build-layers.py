@@ -36,9 +36,7 @@ def accessory_mask(rgba, accessory):
     r, g, b = [rgb[..., i].astype(np.float32) for i in range(3)]
     redness = (r - np.maximum(g, b)) / np.maximum(r, 1)
     m = (
-        (redness > accessory["color"]["redness"])
-        & (r > accessory["color"]["minRed"])
-        & (rgba[..., 3] > 0)
+        (redness > accessory["color"]["redness"]) & (r > accessory["color"]["minRed"]) & (rgba[..., 3] > 0)
     ).astype(np.uint8) * 255
     box_m = np.zeros_like(m)
     box_m[y0:y1, x0:x1] = 255
@@ -63,9 +61,7 @@ def crop_layer(rgba, mask, pad=4, soft=True):
         min(ys.max() + pad + 1, rgba.shape[0]),
     )
     layer = rgba.copy()
-    soft = (cv2.GaussianBlur(mask, (3, 3), 0) if soft else mask).astype(
-        np.float32
-    ) / 255
+    soft = (cv2.GaussianBlur(mask, (3, 3), 0) if soft else mask).astype(np.float32) / 255
     layer[..., 3] = (layer[..., 3].astype(np.float32) * soft).astype(np.uint8)
     return layer[y0:y1, x0:x1], [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
 
@@ -86,9 +82,7 @@ def column_span(poly, x):
         if (ax - x) * (bx - x) <= 0 and ax != bx:
             ys.append(ay + (by - ay) * (x - ax) / (bx - ax))
     if len(ys) < 2:
-        raise ValueError(
-            "eye opening must enclose a vertical span at every sampled column"
-        )
+        raise ValueError("eye opening must enclose a vertical span at every sampled column")
     return min(ys), max(ys)
 
 
@@ -116,9 +110,7 @@ def unblend(rgba, skin_rgb, mask, ink):
     ref = np.array(ink, np.float32)
     a = np.clip(((sk - orig) / np.maximum(sk - ref, 1)).max(-1), 0, 1)
     a *= mask > 0
-    col = np.clip(
-        (orig - sk * (1 - a[..., None])) / np.maximum(a[..., None], 1e-3), 0, 255
-    )
+    col = np.clip((orig - sk * (1 - a[..., None])) / np.maximum(a[..., None], 1e-3), 0, 255)
     out = np.zeros_like(rgba)
     out[..., :3] = col.astype(np.uint8)
     out[..., 3] = (a * 255).astype(np.uint8)
@@ -131,11 +123,7 @@ def luminance(rgb):
 
 def skin_samples(img, hole):
     """Estimate local skin from the brighter half of the opaque boundary ring."""
-    ring = (
-        (cv2.dilate(hole, np.ones((25, 25), np.uint8)) > 0)
-        & (hole == 0)
-        & (img[..., 3] > 200)
-    )
+    ring = (cv2.dilate(hole, np.ones((25, 25), np.uint8)) > 0) & (hole == 0) & (img[..., 3] > 200)
     pixels = img[..., :3][ring].astype(np.float32)
     if not len(pixels):
         raise ValueError("no opaque pixels around a cut-out region to estimate skin")
@@ -151,9 +139,7 @@ def fill_skin(img, hole):
         return img.copy()
     rgb = img[..., :3].astype(np.float32)
     colour, tolerance = skin_samples(img, hole)
-    skin = (
-        (hole == 0) & (np.abs(rgb - colour).max(-1) < tolerance) & (img[..., 3] > 200)
-    )
+    skin = (hole == 0) & (np.abs(rgb - colour).max(-1) < tolerance) & (img[..., 3] > 200)
     est = rgb.copy()
     known = skin.astype(np.float32)
     for sigma in (3, 6, 12, 24, 48):
@@ -195,22 +181,16 @@ def eye_classes(rgba, eye):
     ink = (region > 0) & ~skin & (core == 0) & opaque
     core_pixels = rgb[(core > 0) & opaque]
     white_colour = np.median(
-        core_pixels[
-            luminance(core_pixels) >= np.percentile(luminance(core_pixels), 85)
-        ],
+        core_pixels[luminance(core_pixels) >= np.percentile(luminance(core_pixels), 85)],
         axis=0,
     )
-    white = (np.abs(rgb - white_colour).max(-1) < 20) & (
-        luminance(rgb) > luminance(est)
-    )
+    white = (np.abs(rgb - white_colour).max(-1) < 20) & (luminance(rgb) > luminance(est))
     dark_pixels = rgb[(region > 0) & opaque]
     dark = np.percentile(luminance(dark_pixels), 10)
     light = np.median(luminance(est[region > 0]))
     corner_line = np.interp(xx, [c["x0"], c["x1"]], [c["top"][0], c["top"][-1]])
     upper = np.where(inside_x, yy <= top + 3, yy <= corner_line + 2)
-    crease = (
-        ink & inside_x & (yy < top - 9) & (luminance(rgb) > (light + dark) / 2) & ~white
-    )
+    crease = ink & inside_x & (yy < top - 9) & (luminance(rgb) > (light + dark) / 2) & ~white
     lash = ink & upper & ~crease & ~white
     low = ink & ~upper & ~white
     m8 = lambda m: m.astype(np.uint8) * 255
@@ -237,9 +217,7 @@ def infer_ink(rgba, mask, skin):
 
 def ellipse_mask(shape, region):
     yy, xx = np.mgrid[: shape[0], : shape[1]]
-    return ((xx - region["cx"]) / region["rx"]) ** 2 + (
-        (yy - region["cy"]) / region["ry"]
-    ) ** 2 <= 1
+    return ((xx - region["cx"]) / region["rx"]) ** 2 + ((yy - region["cy"]) / region["ry"]) ** 2 <= 1
 
 
 def hair_mask(rgba, rig):
@@ -277,9 +255,7 @@ def hair_mask(rgba, rig):
 
     def palette(values, count):
         # Regular subsampling bounds work and keeps the result deterministic.
-        values = np.ascontiguousarray(
-            values[:: max(1, len(values) // 12000)], np.float32
-        )
+        values = np.ascontiguousarray(values[:: max(1, len(values) // 12000)], np.float32)
         cv2.setRNGSeed(0)
         _, _, centres = cv2.kmeans(
             values,
@@ -299,9 +275,7 @@ def hair_mask(rgba, rig):
 
     hair_colours = palette(pixels, 8)
     hair_distance = distance(hair_colours, lab)
-    tolerance = max(
-        16, min(35, np.percentile(distance(hair_colours, pixels), 95) * 1.5)
-    )
+    tolerance = max(16, min(35, np.percentile(distance(hair_colours, pixels), 95) * 1.5))
     body = ellipse_mask(shape, rig["body"]["chest"])
     for shoulder in rig["body"]["shoulders"]:
         body |= ellipse_mask(shape, shoulder)
@@ -316,9 +290,7 @@ def hair_mask(rgba, rig):
     other_distance = distance(other_colours, lab)
     not_hair = other_distance < hair_distance
     candidate = (hair_distance < tolerance) & scope & opaque & ~excluded & ~not_hair
-    candidate = cv2.morphologyEx(
-        candidate.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)
-    )
+    candidate = cv2.morphologyEx(candidate.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     candidate[excluded | ~scope | ~opaque | not_hair] = 0
     _, labels = cv2.connectedComponents(candidate)
     seeded = np.unique(labels[sampling & (candidate > 0)])
@@ -327,30 +299,18 @@ def hair_mask(rgba, rig):
     # Shadows/highlights enclosed by a hair component belong to the same hair.
     # Fill small colour-classification holes, while keeping skin and bright,
     # differently coloured accessories out of the inferred region.
-    count, holes, stats, _ = cv2.connectedComponentsWithStats(
-        (mask == 0).astype(np.uint8)
-    )
+    count, holes, stats, _ = cv2.connectedComponentsWithStats((mask == 0).astype(np.uint8))
     filled = np.zeros(shape, bool)
     max_hole = max(64, rig["head"]["rx"] * rig["head"]["ry"] * 0.03)
     for i in range(1, count):
         x, y, width, height, area = stats[i]
-        if (
-            x == 0
-            or y == 0
-            or x + width == shape[1]
-            or y + height == shape[0]
-            or area > max_hole
-        ):
+        if x == 0 or y == 0 or x + width == shape[1] or y + height == shape[0] or area > max_hole:
             continue
         filled |= (holes == i) & (hair_distance < tolerance * 2) & ~excluded & opaque
     mask[filled] = 255
     mask = cv2.GaussianBlur(mask, (0, 0), blur)
     mask[
-        excluded
-        | ~scope
-        | (not_hair & ~filled)
-        | (hair_distance >= tolerance * 2)
-        | (rgba[..., 3] == 0)
+        excluded | ~scope | (not_hair & ~filled) | (hair_distance >= tolerance * 2) | (rgba[..., 3] == 0)
     ] = 0
     return mask
 
@@ -375,9 +335,7 @@ def hand_prefill(rgba, remove, hand):
     colours, widths = [], []
     for x, y in hand["jaw"][:4] + hand["jaw"][-4:]:
         ix, iy = int(x), int(y)
-        col = rgba[max(iy - 3, 0) : min(iy + 4, rgba.shape[0]), ix, :3].astype(
-            np.float32
-        )
+        col = rgba[max(iy - 3, 0) : min(iy + 4, rgba.shape[0]), ix, :3].astype(np.float32)
         lum = luminance(col)
         colours.append(col[np.argmin(lum)])
         widths.append(max(1, np.count_nonzero(lum < (lum.min() + lum.max()) / 2)))
@@ -393,29 +351,15 @@ def hand_prefill(rgba, remove, hand):
 def validate_inputs(rig, rgba):
     h, w = rgba.shape[:2]
     if rig.get("version") != 1 or rig.get("image") != {"width": w, "height": h}:
-        raise ValueError(
-            "rig.image must match source.png dimensions, with rig.version = 1"
-        )
+        raise ValueError("rig.image must match source.png dimensions, with rig.version = 1")
     if len(rig.get("eyes", [])) != 2:
         raise ValueError("rig.eyes must contain two eyes")
 
     def points(value, path, minimum=3):
         p = np.asarray(value, dtype=float)
-        if (
-            p.ndim != 2
-            or p.shape[1] != 2
-            or len(p) < minimum
-            or not np.isfinite(p).all()
-        ):
-            raise ValueError(
-                f"{path}: expected at least {minimum} finite [x, y] points"
-            )
-        if (
-            (p[:, 0] < 0).any()
-            or (p[:, 0] > w).any()
-            or (p[:, 1] < 0).any()
-            or (p[:, 1] > h).any()
-        ):
+        if p.ndim != 2 or p.shape[1] != 2 or len(p) < minimum or not np.isfinite(p).all():
+            raise ValueError(f"{path}: expected at least {minimum} finite [x, y] points")
+        if (p[:, 0] < 0).any() or (p[:, 0] > w).any() or (p[:, 1] < 0).any() or (p[:, 1] > h).any():
             raise ValueError(f"{path}: points must be within source.png")
         if minimum >= 3 and cv2.contourArea(p.astype(np.float32)) <= 0:
             raise ValueError(f"{path}: polygon must have positive area")
@@ -436,9 +380,7 @@ def validate_inputs(rig, rgba):
             not all(np.isfinite(region[k]) for k in ("cx", "cy", "rx", "ry"))
             or min(region["rx"], region["ry"]) <= 0
         ):
-            raise ValueError(
-                f"face.{key}: expected a finite ellipse with positive radii"
-            )
+            raise ValueError(f"face.{key}: expected a finite ellipse with positive radii")
     for i, strand in enumerate(rig.get("strands", [])):
         points(strand["nodes"], f"strands[{i}].nodes", 2)
         if any(not np.isfinite(strand[k]) or strand[k] <= 0 for k in ("sigma", "max")):
@@ -450,38 +392,21 @@ def validate_inputs(rig, rgba):
         points(hand["jaw"], "hand.jaw", 2)
         if len({p[0] for p in hand["jaw"]}) < 2:
             raise ValueError("hand.jaw needs different x coordinates")
-        if (
-            len(hand["jawRange"]) != 2
-            or not 0 <= hand["jawRange"][0] < hand["jawRange"][1] <= w
-        ):
-            raise ValueError(
-                "hand.jawRange must be an increasing range inside the image"
-            )
+        if len(hand["jawRange"]) != 2 or not 0 <= hand["jawRange"][0] < hand["jawRange"][1] <= w:
+            raise ValueError("hand.jawRange must be an increasing range inside the image")
     names = {
         "base",
         "hairmask",
         "hand",
-        *(
-            f"eye{i}_{part}"
-            for i in range(2)
-            for part in ("ball", "lash", "low", "crease")
-        ),
+        *(f"eye{i}_{part}" for i in range(2) for part in ("ball", "lash", "low", "crease")),
     }
     for i, accessory in enumerate(rig.get("accessories", [])):
         name = accessory["name"]
-        if (
-            not isinstance(name, str)
-            or not re.fullmatch(r"[A-Za-z0-9_-]+", name)
-            or name in names
-        ):
-            raise ValueError(
-                f"accessories[{i}].name must be a unique, safe layer filename"
-            )
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name) or name in names:
+            raise ValueError(f"accessories[{i}].name must be a unique, safe layer filename")
         names.add(name)
         box = accessory["box"]
-        if len(box) != 4 or any(
-            not isinstance(n, (int, float)) or not math.isfinite(n) for n in box
-        ):
+        if len(box) != 4 or any(not isinstance(n, (int, float)) or not math.isfinite(n) for n in box):
             raise ValueError(f"accessories[{i}].box must contain four finite coordinates")
         if box[0] >= box[2] or box[1] >= box[3]:
             raise ValueError(f"accessories[{i}].box must have positive width and height")
@@ -515,9 +440,7 @@ def build(project, rig_path):
     validate_inputs(rig, rgba)
     rgba[..., 3] = np.where(rgba[..., 3] > 240, 255, rgba[..., 3])
     h, w = rgba.shape[:2]
-    build_id = hashlib.sha256(
-        source.read_bytes() + rig_bytes + Path(__file__).read_bytes()
-    ).hexdigest()[:12]
+    build_id = hashlib.sha256(source.read_bytes() + rig_bytes + Path(__file__).read_bytes()).hexdigest()[:12]
     meta = {"size": [w, h], "build": build_id, "layers": {}}
     images = {}
 
@@ -551,9 +474,7 @@ def build(project, rig_path):
     for accessory in rig.get("accessories", []):
         mask = accessory_mask(rgba, accessory)
         if not np.any(mask):
-            raise ValueError(
-                f"accessory {accessory['name']}: no pixels match its box and color thresholds"
-            )
+            raise ValueError(f"accessory {accessory['name']}: no pixels match its box and color thresholds")
         store(accessory["name"], *crop_layer(rgba, mask))
         accessory_bg |= cv2.dilate(mask, np.ones((5, 5), np.uint8))
 
@@ -579,33 +500,23 @@ def build(project, rig_path):
         store(f"eye{i}_ball", *crop_layer(rgba, ball, pad=3, soft=False))
         for part, mask in lines.items():
             full = unblend(rgba, skin_under, mask, inks[part])
-            edge = np.clip(
-                cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), 0.7) * 1.6, 0, 1
-            )
+            edge = np.clip(cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), 0.7) * 1.6, 0, 1)
             full[..., 3] = (full[..., 3] * edge).astype(np.uint8)
             store(
                 f"eye{i}_{part}",
-                *crop_layer(
-                    full, (full[..., 3] > 0).astype(np.uint8) * 255, pad=2, soft=False
-                ),
+                *crop_layer(full, (full[..., 3] > 0).astype(np.uint8) * 255, pad=2, soft=False),
             )
-    meta["eyes"] = [
-        {k: eye[k] for k in ("x0", "x1", "top", "bot")} for eye in rig["eyes"]
-    ]
+    meta["eyes"] = [{k: eye[k] for k in ("x0", "x1", "top", "bot")} for eye in rig["eyes"]]
     meta["version"] = 1
 
-    prefill, painted = (
-        hand_prefill(rgba, remove, hand) if hand else (rgba, np.zeros_like(remove))
-    )
+    prefill, painted = hand_prefill(rgba, remove, hand) if hand else (rgba, np.zeros_like(remove))
     base = inpaint_rgba(prefill, (remove & ~painted) | accessory_bg | eye_hole)
     base = fill_skin(base, eye_hole)
     if np.any(accessory_bg):
         kept = ((rgba[..., 3] > 128) & (accessory_bg == 0)).astype(np.uint8)
         dist = cv2.distanceTransform(1 - kept, cv2.DIST_L2, 5)
         fade = np.clip(1 - dist / 2.5, 0, 1)
-        base[..., 3] = np.where(
-            accessory_bg > 0, (base[..., 3] * fade).astype(np.uint8), base[..., 3]
-        )
+        base[..., 3] = np.where(accessory_bg > 0, (base[..., 3] * fade).astype(np.uint8), base[..., 3])
     images["base"] = base
     images["hairmask"] = hair_mask(rgba, rig)
 
@@ -615,28 +526,20 @@ def build(project, rig_path):
         stage = Path(temporary)
         for name, img in images.items():
             Image.fromarray(img).save(stage / f"{name}.png")
-        (stage / "layers.json").write_text(
-            json.dumps(meta, indent=2) + "\n", encoding="utf-8"
-        )
-        (stage / "rig.json").write_text(
-            json.dumps(rig, indent=2) + "\n", encoding="utf-8"
-        )
+        (stage / "layers.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        (stage / "rig.json").write_text(json.dumps(rig, indent=2) + "\n", encoding="utf-8")
         out = project / "built"
         out.mkdir(exist_ok=True)
         for name in images:
             (stage / f"{name}.png").replace(out / f"{name}.png")
         (stage / "layers.json").replace(out / "layers.json")
         (stage / "rig.json").replace(project / "rig.json")
-    print(
-        json.dumps({"build": build_id, "size": [w, h], "layers": list(meta["layers"])})
-    )
+    print(json.dumps({"build": build_id, "size": [w, h], "layers": list(meta["layers"])}))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "project_dir", type=Path, help="Folder containing source.png and a rig"
-    )
+    parser.add_argument("project_dir", type=Path, help="Folder containing source.png and a rig")
     parser.add_argument(
         "--rig",
         default="rig.json",
