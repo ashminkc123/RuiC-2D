@@ -6,7 +6,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "start": "node server.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "setup:gestures": "node scripts/download-gestures.mjs",
     "desktop": "electron .",
