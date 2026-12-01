@@ -94,7 +94,7 @@ test("web page export is a zip without the original source image", async () => {
     assert.equal(bytes.toString("ascii", 0, 2), "PK");
     const list = spawnSync("python3", ["-c", "import sys,zipfile;print('\\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))", file], { encoding: "utf8" });
     if (list.status === 0) {
-      const names = list.stdout.split("\n");
+      const names = list.stdout.split(/\r?\n/); // Windows ends lines with \r\n
       assert.ok(names.includes("index.html"));
       assert.ok(names.includes("character/rig.json"));
       assert.ok(names.includes("vendor/mesh-avatar.js"));
