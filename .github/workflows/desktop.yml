@@ -60,6 +60,14 @@ jobs:
           path: dist-desktop/*.exe
           if-no-files-found: error
 
+      - name: Check the bundled Python inside the packaged app
+        shell: pwsh
+        run: |
+          $py = "dist-desktop/win-unpacked/resources/python/python.exe"
+          & $py -c "import sys, PIL, numpy, cv2; print(sys.version); print('PIL', PIL.__version__, 'numpy', numpy.__version__, 'cv2', cv2.__version__)"
+          $env:PYTHONUTF8 = "1"
+          & $py dist-desktop/win-unpacked/resources/app/tools/pipeline.py export-web da-fei-yu-1
+
       - name: Start-up test of the installed app files
         run: node scripts/desktop/smoke.mjs dist-desktop/win-unpacked/KoeChara.exe
 

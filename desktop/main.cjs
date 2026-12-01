@@ -327,7 +327,8 @@ else {
             const py = await fetch("/api/projects/da-fei-yu-1/export-web", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
             const wav = await (await fetch("/demo-voice.wav")).blob();
             const ff = await fetch("/api/projects/da-fei-yu-1/audio", { method: "POST", body: wav });
-            return { python: py.ok, ffmpeg: ff.ok };
+            const detail = async (r) => (r.ok ? undefined : (await r.text()).slice(0, 1500));
+            return { python: py.ok, ffmpeg: ff.ok, pythonError: await detail(py), ffmpegError: await detail(ff) };
           })()`);
           const info = await win.webContents.executeJavaScript(
             "JSON.stringify({project: window.__studio?.state.project?.name, lang: window.I18N?.lang})",

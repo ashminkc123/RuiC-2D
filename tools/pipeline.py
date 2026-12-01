@@ -14,12 +14,12 @@ EXPORTS = HOME / "exports"
 
 
 def load(p):
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def save(p, v):
     temp = p.with_suffix(p.suffix + ".tmp")
-    temp.write_text(json.dumps(v, ensure_ascii=False, indent=2))
+    temp.write_text(json.dumps(v, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(p)
 
 

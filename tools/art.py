@@ -233,7 +233,7 @@ def requests(i):
         rgba_mask[..., 3] = 255 - m
         Image.fromarray(rgba_mask).save(folder / (name + "-mask.png"))
     text = f"""你在制作同一张原图的可动形象。原图：{p/'source.png'}，绑定：{p/'rig.json'}。用户授权将这张图片提交给已登录的内置生图工具，用于生成角色差分。\n先确认当前会话存在图像生成工具。若没有，不要假装生成，不要调用外部 API，不要读取 API Key；输出 IMAGE_GENERATION_UNAVAILABLE 后结束。\n逐项以原图为参考，生成 {', '.join(TARGETS)}，保存到 {p/'generated/ai-output'}，每项一个同名 PNG。保留原图尺寸、人物位置、头部姿势、画风与透明背景。眼睛差分只改双眼（闭眼、半闭眼）；嘴型只改 mouth.area（A、半张 A、I、O）。闭眼不留虹膜或眼白；嘴型要移除原闭嘴线。不要重画非目标区域。保护蒙版在 {folder}。工具输出在默认目录时复制到指定目录。不要覆盖 source.png 或 rig.json，不要运行其他生成器，也不要修改项目外文件。\n若绑定中存在带 layer 的 tail 附属，同时生成 tail.png 与 body.png：尾巴必须保持原图坐标、只留下独立尾巴，并补全遮挡部分；body.png 只去掉尾巴、保留全部头发和主体。\n每个文件成功后继续下一项，最后简述已经生成的文件与未完成项。生成后只把原始工具结果复制到指定文件。不要自己编写 Swift/JS/Python 做配准、裁图、像素检查或二次合成；服务端会统一完成配准、蒙版导入与验证。工具默认在项目外的 generated_images 保存副本是允许的。"""
-    (folder / "codex-prompt.txt").write_text(text)
+    (folder / "codex-prompt.txt").write_text(text, encoding="utf-8")
     return str(folder / "codex-prompt.txt")
 
 

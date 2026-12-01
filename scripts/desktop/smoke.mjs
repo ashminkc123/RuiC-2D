@@ -41,6 +41,10 @@ child.on("exit", (code) => {
   console.log(line || out.slice(-2000));
   const copied = fs.existsSync(path.join(home, "projects", "da-fei-yu-1", "workspace.json"));
   console.log("Sample characters copied to the data folder:", copied);
+  const ok = code === 0 && line?.startsWith("SMOKE OK") && copied;
+  // On failure, show the app's own server log, which includes Python and FFmpeg errors.
+  const log = path.join(home, "logs", "server.log");
+  if (!ok && fs.existsSync(log)) console.log("--- server.log ---\n" + fs.readFileSync(log, "utf8").slice(-4000));
   fs.rmSync(home, { recursive: true, force: true });
-  process.exit(code === 0 && line?.startsWith("SMOKE OK") && copied ? 0 : 1);
+  process.exit(ok ? 0 : 1);
 });
