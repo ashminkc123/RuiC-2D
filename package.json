@@ -1,6 +1,6 @@
 {
-  "name": "ruic-2d",
-  "version": "0.1.0",
+  "name": "koechara",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,9 +8,88 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/check.mjs",
-    "setup:gestures": "node scripts/download-gestures.mjs"
+    "setup:gestures": "node scripts/download-gestures.mjs",
+    "desktop": "electron .",
+    "desktop:smoke": "node scripts/desktop/smoke.mjs",
+    "desktop:bundle": "node scripts/desktop/bundle.mjs",
+    "dist:win": "node scripts/desktop/bundle.mjs && electron-builder --win --x64"
   },
   "engines": {
     "node": ">=20"
+  },
+  "productName": "KoeChara",
+  "description": "KoeChara: an AI talking anime character companion, built on RuiC-2D",
+  "author": "KoeChara (ICT313 student project)",
+  "license": "MIT",
+  "main": "desktop/main.cjs",
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "ffmpeg-static": "5.3.0"
+  },
+  "build": {
+    "appId": "au.edu.win.koechara",
+    "productName": "KoeChara",
+    "copyright": "KoeChara contributors. Based on RuiC-2D by HRuiCcc (MIT).",
+    "directories": {
+      "output": "dist-desktop",
+      "buildResources": "desktop/installer"
+    },
+    "asar": false,
+    "files": [
+      "**/*",
+      "!tests/**",
+      "!.github/**",
+      "!dist-desktop/**",
+      "!desktop/build/**",
+      "!.venv/**",
+      "!.data/**",
+      "!exports/**",
+      "!.cache/**",
+      "!qa-evidence/**",
+      "!**/__pycache__/**",
+      "!node_modules/**",
+      "!*.bat",
+      "!*.command"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/build/python",
+        "to": "python"
+      },
+      {
+        "from": "desktop/build/ffmpeg",
+        "to": "ffmpeg"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KoeChara",
+      "artifactName": "KoeChara-Setup-${version}.${ext}",
+      "uninstallDisplayName": "KoeChara",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "desktop/icon.png",
+      "category": "Graphics"
+    }
   }
 }

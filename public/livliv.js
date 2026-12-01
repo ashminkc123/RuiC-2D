@@ -73,7 +73,7 @@ function renderList(keyword = "") {
   }
   if (local.length) {
     group("本机工程 · " + local.length);
-    for (const e of local) listEl.append(charRow(e, "/cases/" + e.id + ".webp", "RuiC-2D"));
+    for (const e of local) listEl.append(charRow(e, "/cases/" + e.id + ".webp", "KoeChara"));
   }
   if (!livliv.length && !local.length) {
     const empty = document.createElement("p");
@@ -174,7 +174,7 @@ function openLocal(entry) {
   tray.hidden = true;
   creditEl.hidden = true;
   nameEl.textContent = entry.name;
-  subEl.textContent = "RuiC-2D 本机工程";
+  subEl.textContent = "KoeChara 本机工程";
   frameEl.hidden = false;
   frameEl.src = "/player.html?project=" + encodeURIComponent(entry.id) + "&bg=" + encodeURIComponent(bg);
 }

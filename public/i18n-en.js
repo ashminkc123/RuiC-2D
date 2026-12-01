@@ -4,9 +4,10 @@
 // New features use keyed strings in i18n.js (I18N.t("key")) instead of this table.
 window.RUIC_EN = {
   // ---- Brand, navigation and top bar ----
-  "RuiC-2D · 一张图片，让形象动起来": "RuiC-2D · Bring an avatar to life from one picture",
+  "KoeChara · 一张图片，让形象动起来": "KoeChara · Bring your character to life from one picture",
   "一张图片，让形象动起来": "Bring an avatar to life from one picture",
-  "RuiC-2D 首页": "RuiC-2D home",
+  "KoeChara 首页": "KoeChara home",
+  "KoeChara 基于 HRuiCcc 的开源项目 RuiC-2D（MIT 许可）开发。": "KoeChara is built on RuiC-2D, an open-source project by HRuiCcc (MIT licence).",
   "首页": "Home",
   "切换形象工程": "Switch avatar project",
   "载入工程": "Load project",
@@ -133,7 +134,7 @@ window.RUIC_EN = {
   "位精选角色": "featured characters",
   "位精选角色 +": "featured characters +",
   "没有找到角色": "No characters found",
-  "RuiC-2D 本机工程": "RuiC-2D local project",
+  "KoeChara 本机工程": "KoeChara local project",
   "本机工程": "Local project",
   "本机工程 ·": "Local project ·",
 
@@ -669,7 +670,7 @@ window.RUIC_EN = {
 
   // ---- Character library (livliv.html / livliv.js) ----
   "LivLiv 角色库": "LivLiv character library",
-  "LivLiv 角色库 · RuiC-2D": "LivLiv character library · RuiC-2D",
+  "LivLiv 角色库 · KoeChara": "LivLiv character library · KoeChara",
   "21 位精选角色 · 直接开演": "21 featured characters · ready to play",
   "位精选角色 · 直接开演": "featured characters · ready to play",
   "返回工作台": "Back to editor",
@@ -740,7 +741,7 @@ window.RUIC_EN = {
   "这个浏览器没有可用的 WebGL2，角色无法绘制。请用最新版 Chrome / Edge 打开。": "This browser has no WebGL2, so the character can't be drawn. Please open it in the latest Chrome or Edge.",
 
   // ---- Player ----
-  "RuiC-2D · 形象输出": "RuiC-2D · avatar output",
+  "KoeChara · 形象输出": "KoeChara · avatar output",
   "形象输出": "Avatar output",
   "找不到形象工程": "Avatar project not found",
   "载入形象": "Loading avatar",

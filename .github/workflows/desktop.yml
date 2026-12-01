@@ -1,0 +1,70 @@
+# Builds the KoeChara Windows installer (KoeChara-Setup-<version>.exe) on a real
+# Windows machine, bundling Python (with Pillow, NumPy, OpenCV) and FFmpeg so users
+# don't need to install anything else.
+#
+# How to get the installer:
+#   - Run it by hand: GitHub → Actions → "Desktop app (Windows)" → Run workflow.
+#     When it finishes, download "KoeChara-Windows-installer" from the run's Artifacts.
+#   - Or push a version tag (e.g. git tag v0.5.0 && git push --tags): the installer is
+#     also attached to a GitHub Release.
+name: Desktop app (Windows)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    paths:
+      - "desktop/**"
+      - "scripts/desktop/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv (downloads the standalone Python that gets bundled)
+        run: python -m pip install uv
+
+      - name: Install Electron, electron-builder and FFmpeg
+        run: npm ci
+
+      - name: Python image libraries for the tests
+        run: npm run setup
+
+      - name: Automated tests
+        run: npm test
+
+      - name: Bundle Python and FFmpeg, then build the installer
+        run: npm run dist:win -- --publish never
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KoeChara-Windows-installer
+          path: dist-desktop/*.exe
+          if-no-files-found: error
+
+      - name: Start-up test of the installed app files
+        run: node scripts/desktop/smoke.mjs dist-desktop/win-unpacked/KoeChara.exe
+
+      - name: Attach the installer to a GitHub Release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-desktop/*.exe

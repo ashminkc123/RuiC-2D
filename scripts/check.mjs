@@ -13,6 +13,8 @@ const files = [
   ...fs.readdirSync(path.join(ROOT, "lib")).filter((f) => f.endsWith(".mjs")).map((f) => "lib/" + f),
   ...fs.readdirSync(path.join(ROOT, "public")).filter((f) => f.endsWith(".js")).map((f) => "public/" + f),
   ...fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".mjs")).map((f) => "scripts/" + f),
+  ...fs.readdirSync(path.join(ROOT, "scripts", "desktop")).map((f) => "scripts/desktop/" + f),
+  "desktop/main.cjs",
 ];
 let failed = 0;
 for (const f of files) {

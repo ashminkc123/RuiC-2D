@@ -10,7 +10,7 @@ I.add({
   "tour.done": { en: "Let's go!", zh: "开始吧！" },
   "tour.skip": { en: "Skip tour", zh: "跳过" },
   "tour.step": { en: "Step {n} of {total}", zh: "第 {n} / {total} 步" },
-  "tour.1.t": { en: "Welcome to RuiC-2D!", zh: "欢迎使用 RuiC-2D！" },
+  "tour.1.t": { en: "Welcome to KoeChara!", zh: "欢迎使用 KoeChara！" },
   "tour.1.b": {
     en: "Turn one anime illustration into a character that blinks, talks and streams. This quick tour shows you around. You can switch the language here at any time.",
     zh: "把一张动漫立绘变成会眨眼、会说话、能直播的角色。这个简短引导带你熟悉界面，语言可以随时在这里切换。",

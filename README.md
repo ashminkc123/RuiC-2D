@@ -1,10 +1,11 @@
-# RuiC-2D — English edition with an AI talking host
+# KoeChara — an AI talking anime character companion
 
-> **ICT313 IT Engaged Project.** This is an improved fork of [RuiC-2D](https://github.com/HRuiCcc/RuiC-2D) by HRuiCcc (MIT licence). The original project's description, in Chinese, follows below. For exactly what was added and how it works, see [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md).
+> **ICT313 IT Engaged Project.** KoeChara is an improved fork of [RuiC-2D](https://github.com/HRuiCcc/RuiC-2D) by HRuiCcc (MIT licence). The original project's description, in Chinese, follows below. For exactly what was added and how it works, see [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md).
 
 Turn one anime illustration into a 2D character that blinks, talks, chats with an AI and appears on your stream. It runs entirely on your own computer.
 
 ## What's new in this fork
+- **Windows desktop app:** a `KoeChara-Setup.exe` installer with its own window and icon. Python and FFmpeg are bundled, so there's nothing else to install ([docs/DESKTOP-APP.md](docs/DESKTOP-APP.md))
 - **English interface** with an English / 中文 switch
 - **AI talking host:** chat with your character; it answers out loud, lip-syncs and changes expression to match its mood
   - personalities: cheerful idol, sarcastic cat, **anime guide** (real recommendations from AniList), study buddy, custom
@@ -17,10 +18,12 @@ Turn one anime illustration into a 2D character that blinks, talks, chats with a
 - **Hand-gesture** and **keyboard** shortcuts for expressions and moves; new shy / sad / angry expressions; eyes follow the mouse
 - **Export to MP4, GIF** and a **shareable web page**
 - **Guided first-run tour**, accessibility fixes (axe: 0 WCAG A/AA violations), **Windows one-click launcher**
-- **67 automated tests** (up from 6), run on Linux and Windows by GitHub Actions
+- **69 automated tests** (up from 6), run on Linux and Windows by GitHub Actions
 
 ## Quick start
-Requirements: Node.js 20+, Python 3.10+, FFmpeg, and Chrome or Edge.
+**Easiest (Windows):** download the installer from this repository's **Actions → Desktop app (Windows)** artifacts or Releases, then run it. See [docs/DESKTOP-APP.md](docs/DESKTOP-APP.md).
+
+**From the source code.** Requirements: Node.js 20+, Python 3.10+, FFmpeg, and Chrome or Edge.
 
 - **Windows:** double-click `Start RuiC-2D (Windows).bat`.
 - **macOS:** double-click `启动RuiC-2D.command`.
@@ -31,6 +34,7 @@ Run the tests with `npm test`.
 
 ## Documentation
 - [User manual](docs/USER-MANUAL.md)
+- [Windows desktop app](docs/DESKTOP-APP.md)
 - [What was added and how it works](docs/IMPROVEMENTS.md)
 - [Test report](docs/TESTING.md)
 - [User testing kit](docs/USER-TESTING.md)

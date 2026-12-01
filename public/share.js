@@ -32,7 +32,7 @@ try {
   });
   const name = window.I18N?.tr(workspace.name || "") || workspace.name || "Character";
   $("#name").textContent = name;
-  document.title = name + " · RuiC-2D";
+  document.title = name + " · KoeChara";
   avatar = await MeshAvatar.createMeshAvatar(canvas, {
     rig,
     assetsBase: base + "built/",

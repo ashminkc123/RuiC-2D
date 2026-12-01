@@ -1,13 +1,16 @@
 """Local image-to-avatar pipeline. No images leave this computer."""
 
-import base64, copy, hashlib, importlib.util, io, json, math, re, shutil, sys, time, zipfile
+import base64, copy, hashlib, importlib.util, io, json, math, os, re, shutil, sys, time, zipfile
 from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECTS = ROOT / "projects"
+# RUIC_HOME: user data folder (set by the desktop app); defaults to the project folder.
+HOME = Path(os.environ.get("RUIC_HOME") or ROOT)
+PROJECTS = HOME / "projects"
+EXPORTS = HOME / "exports"
 
 
 def load(p):
@@ -706,7 +709,7 @@ def export(i):
     v = load(p / "workspace.json")
     stamp = str(int(time.time()))
     name = i + "-" + stamp + ".yxavatar"
-    dest = ROOT / "exports" / name
+    dest = EXPORTS / name
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         for f in p.rglob("*"):
             if f.is_file() and f.suffix.lower() in [".png", ".json", ".wav"] and not f.name.startswith("."):
@@ -728,7 +731,7 @@ def export(i):
     base.save(b, format="PNG")
     meta.pop("customLayers", None)
     meta["layers"] = {k: r for k, r in meta["layers"].items() if not k.startswith("detail_")}
-    with zipfile.ZipFile(ROOT / "exports" / compat, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(EXPORTS / compat, "w", zipfile.ZIP_DEFLATED) as z:
         for f in p.rglob("*"):
             rel = str(f.relative_to(p))
             if (
@@ -751,7 +754,7 @@ def export_web(i):
     p = project(i)
     v = load(p / "workspace.json")
     name = i + "-" + str(int(time.time())) + "-web.zip"
-    dest = ROOT / "exports" / name
+    dest = EXPORTS / name
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         for f in (p / "built").rglob("*"):
             if f.is_file() and f.suffix.lower() in [".png", ".json"] and not f.name.startswith("."):

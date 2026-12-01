@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self'">
+<title>KoeChara</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #181b23; color: #edf0f8; font: 14px/1.5 system-ui, "Segoe UI", sans-serif; -webkit-app-region: drag; user-select: none; }
+  body { display: grid; place-items: center; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 16px; }
+  h1 { font-size: 22px; margin: 12px 0 2px; letter-spacing: 0.5px; }
+  p { margin: 0; color: #b4bdd0; font-size: 12.5px; }
+  .bar { width: 180px; height: 4px; margin: 16px auto 0; border-radius: 2px; background: #2c3342; overflow: hidden; }
+  .bar i { display: block; width: 40%; height: 100%; background: #91b4ff; border-radius: 2px; animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } }
+</style>
+</head>
+<body>
+  <div>
+    <img src="icon.png" alt="">
+    <h1>KoeChara</h1>
+    <p>Starting your character…</p>
+    <div class="bar" role="progressbar" aria-label="Starting"><i></i></div>
+  </div>
+</body>
+</html>

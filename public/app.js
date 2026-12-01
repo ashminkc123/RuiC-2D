@@ -1629,7 +1629,7 @@ function bind(id, fn) {
 }
 $$("[data-quick]").forEach((b) => b.addEventListener("click", () => tryPart(b.dataset.quick)));
 icons();
-$("#brand-icon").innerHTML = '<img class="brand-mark" src="/brand/mark.svg" alt="">';
+$("#brand-icon").innerHTML = '<img class="brand-mark" src="/brand/koechara-128.png" alt="" style="border-radius:6px">';
 $$("[data-mode]").forEach((el) => el.addEventListener("click", () => setMode(el.dataset.mode)));
 $$("[data-tool]").forEach((el) => el.addEventListener("click", () => setTool(el.dataset.tool)));
 $$("[data-close]").forEach((el) => el.addEventListener("click", () => el.closest("dialog").close()));

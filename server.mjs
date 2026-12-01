@@ -9,10 +9,11 @@ import { capabilities, createArtJob, getArtJob } from "./art-service.mjs";
 import { runPython, guardChildProcess } from "./lib/python.mjs";
 import { createAi } from "./lib/ai.mjs";
 import { convertRecording } from "./lib/convert.mjs";
+import { HOME, PROJECTS as DATA_PROJECTS, EXPORTS, CACHE, FFMPEG } from "./lib/paths.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)),
-  PROJECTS = path.join(ROOT, "projects");
-const PSD_TMP = path.join(ROOT, ".cache", "psd");
+  PROJECTS = DATA_PROJECTS;
+const PSD_TMP = path.join(CACHE, "psd");
 const PORT = Number(process.env.YOUXING_PORT || 8796),
   MAX = 48 * 1024 * 1024,
   MAX_PSD = 96 * 1024 * 1024;
@@ -37,7 +38,7 @@ const MIME = {
   ".livliv": "application/vnd.livliv.model+zip",
 };
 const locks = new Set();
-const ai = createAi(ROOT);
+const ai = createAi(HOME);
 function project(id) {
   if (!/^[a-zA-Z0-9_-]{1,90}$/.test(id)) throw Error("工程编号无效");
   return path.join(PROJECTS, id);
@@ -255,8 +256,8 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/import" && req.method === "POST") {
       const id = "avatar-" + randomUUID().slice(0, 8);
       const bytes = await body(req);
-      await fs.mkdir(path.join(ROOT, "exports"), { recursive: true });
-      const file = path.join(ROOT, "exports", randomUUID() + ".zip");
+      await fs.mkdir(EXPORTS, { recursive: true });
+      const file = path.join(EXPORTS, randomUUID() + ".zip");
       try {
         await fs.writeFile(file, bytes);
         await python(["import", id, file]);
@@ -284,7 +285,7 @@ const server = http.createServer(async (req, res) => {
       if (["save", "build"].includes(action) && req.method === "POST") {
         if (locks.has(id)) return send(res, 409, { error: "工程正在生成，请稍候" });
         locks.add(id);
-        const restore = path.join(ROOT, ".cache", "rebuild-" + randomUUID());
+        const restore = path.join(CACHE, "rebuild-" + randomUUID());
         let original = null;
         try {
           const v = JSON.parse((await body(req)).toString());
@@ -318,7 +319,7 @@ const server = http.createServer(async (req, res) => {
         await fs.writeFile(path.join(dir, "voice.input"), bytes);
         await new Promise((resolve, reject) => {
           const c = guardChildProcess(
-            spawn("ffmpeg", [
+            spawn(FFMPEG, [
               "-v",
               "error",
               "-y",
@@ -331,7 +332,7 @@ const server = http.createServer(async (req, res) => {
               "-ar",
               "24000",
               path.join(dir, "voice.wav"),
-            ]),
+            ], { windowsHide: true }),
           );
           let e = "";
           c.stderr.on("data", (x) => (e += x));
@@ -344,12 +345,12 @@ const server = http.createServer(async (req, res) => {
       if (action === "record" && req.method === "POST") {
         const bytes = await body(req);
         const name = id + "-" + Date.now() + ".webm";
-        await fs.writeFile(path.join(ROOT, "exports", name), bytes);
+        await fs.writeFile(path.join(EXPORTS, name), bytes);
         // Optional conversion for phones and social apps (lib/convert.mjs).
         const format = url.searchParams.get("format");
         if (format === "mp4" || format === "gif") {
           const out = name.replace(/\.webm$/, "." + format);
-          await convertRecording(path.join(ROOT, "exports", name), path.join(ROOT, "exports", out), format, {
+          await convertRecording(path.join(EXPORTS, name), path.join(EXPORTS, out), format, {
             background: url.searchParams.get("bg") || "transparent",
           });
           return send(res, 200, { url: "/exports/" + out, webm: "/exports/" + name });
@@ -391,7 +392,7 @@ const server = http.createServer(async (req, res) => {
         rel = p === "/demo" || p === "/demo/" ? "index.html" : p.slice(6);
       }
       if (p.startsWith("/exports/")) {
-        base = path.join(ROOT, "exports");
+        base = EXPORTS;
         rel = p.slice(9);
       }
       const full = path.resolve(base, rel);
@@ -420,7 +421,7 @@ process.on("uncaughtException", (error) => {
   throw error;
 });
 await fs.mkdir(PROJECTS, { recursive: true });
-await fs.mkdir(path.join(ROOT, "exports"), { recursive: true });
+await fs.mkdir(EXPORTS, { recursive: true });
 await fs.mkdir(PSD_TMP, { recursive: true });
 await cleanPsdTmp();
 server.on("error", (e) => {

@@ -3,10 +3,11 @@ import { runPython, guardChildProcess } from "./lib/python.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { PROJECTS } from "./lib/paths.mjs";
 const jobs = new Map();
 function capture(command, args, timeout = 12000) {
   return new Promise((resolve) => {
-    const p = guardChildProcess(spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] }));
+    const p = guardChildProcess(spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true }));
     let out = "";
     const t = setTimeout(() => p.kill(), timeout);
     p.stdout.on("data", (c) => (out += c));
@@ -67,7 +68,7 @@ export function createArtJob(root, id, mode, lock, requestedTargets = null) {
   };
   (async () => {
     try {
-      const p = path.join(root, "projects", id),
+      const p = path.join(PROJECTS, id),
         caps = await capabilities(root);
       const validTargets = [
         "eyes_closed",
@@ -113,6 +114,7 @@ export function createArtJob(root, id, mode, lock, requestedTargets = null) {
             spawn("codex", ["exec", "--skip-git-repo-check", "--approve-for-me", "--json", "-C", root, "-"], {
               cwd: root,
               stdio: ["pipe", "pipe", "pipe"],
+              windowsHide: true,
             }),
           );
           job.child = child;

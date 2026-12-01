@@ -61,7 +61,7 @@ async function boot() {
         card({
           name: p.name,
           src: "cases/" + encodeURIComponent(p.id) + ".webp",
-          hint: "RuiC-2D 本机工程",
+          hint: "KoeChara 本机工程",
           href: "livliv.html?local=" + encodeURIComponent(p.id),
           tag: "本机工程",
         }),

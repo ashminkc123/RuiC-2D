@@ -1,10 +1,12 @@
-# RuiC-2D user manual
+# KoeChara user manual
 
-RuiC-2D turns one picture of an anime character into an animated avatar that blinks, talks, chats with an AI and can appear on your stream. Everything runs on your own computer.
+KoeChara turns one picture of an anime character into an animated companion that blinks, talks and chats with you using AI. Everything runs on your own computer. It is built on the open-source RuiC-2D editor.
 
 ## 1. Install and start
 
-You need:
+**Windows (recommended):** run `KoeChara-Setup-<version>.exe`, then open **KoeChara** from the Start menu. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the installer isn't code-signed). Nothing else needs installing. Your characters and settings are kept in `%APPDATA%\KoeChara` (**File → Open data folder**).
+
+**From the source code (any system).** You need:
 - **Node.js 20+** (https://nodejs.org)
 - **Python 3.10+** (Windows: tick "Add Python to PATH" when installing)
 - **FFmpeg**, for importing voice clips and exporting MP4/GIF. Install it with `winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg` on macOS, or `sudo apt install ffmpeg` on Linux.

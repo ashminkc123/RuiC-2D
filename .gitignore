@@ -8,3 +8,5 @@ projects/*/voice.input
 .venv/
 __pycache__/
 .data/
+dist-desktop/
+desktop/build/

@@ -15,7 +15,8 @@ Run with `npm test` (and `npm run check` for a syntax check of every script). Gi
 | `tests/convert.test.mjs` | MP4/GIF settings; real FFmpeg conversion of a transparent VP9 clip with pixel checks | 3 |
 | `tests/i18n.test.mjs` | Phrase/fragment/pattern translation, Chinese mode unchanged, keyed strings, every phrase in the editor HTML translated | 5 |
 | `tests/api.test.mjs` | Real server: keys never returned, chat + WAV, origin check, memory delete, web export contents, MP4 upload conversion, static files | 7 |
-| **Total** | | **67 passing** |
+| `tests/paths.test.mjs` | User data kept outside the program folder for the desktop app | 2 |
+| **Total** | | **69 passing** |
 
 **Bugs found by these tests and fixed during development:**
 - Vowel detection failed at 44.1 kHz because of fractional sample indexes.
@@ -39,6 +40,8 @@ These were scripted with Playwright against the running app (results from 24 Nov
 | Chinese mode still shows the original text | Pass |
 | Exported web page runs from a plain static server (`python3 -m http.server`) | Pass |
 | Accessibility (axe-core, WCAG 2 A/AA + best practice): editor, AI host, Live, home, share page | 0 violations (original: 2) |
+| Desktop app from source and packaged (Linux build with bundled Python 3.12 + OpenCV and FFmpeg): character loads, Python export and FFmpeg voice import work, samples copied to the data folder | Pass |
+| Desktop app without WebGL: restarts in software-rendering mode and loads | Pass |
 
 ## Not tested automatically. Test these by hand before the demo
 | Feature | Why | How to test |
@@ -50,6 +53,7 @@ These were scripted with Playwright against the running app (results from 24 Nov
 | Hand gestures with a real camera | Needs a camera and the downloaded model | `npm run setup:gestures`, Live → camera → gestures |
 | Twitch co-host on a real channel | Network-dependent; protocol covered by a simulated socket | Connect to your channel, type `!ask hello` from another account |
 | Windows launcher | Built on Linux | Double-click on a Windows PC without the app running |
+| Windows desktop installer | The final installer step only runs on Windows; it is built and start-up tested by GitHub Actions | Run the workflow, download the installer, install it, chat with the character, export an MP4, uninstall and reinstall (projects should remain) |
 | Microphone vowel lip-sync | Needs a microphone | Live → microphone → say "aaa", "eee", "ooo" |
 
 Record the results of these manual tests here (date, pass/fail, notes) for the final report.

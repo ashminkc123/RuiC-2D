@@ -43,8 +43,10 @@ This document separates **what already existed** from **what was added**, explai
 | 19 | Accessibility pass | `public/features.css`, `public/index.html` | manual |
 | 20 | Windows one-click launcher | `Start RuiC-2D (Windows).bat` | manual (Windows) |
 | 21 | Automated tests on every push (Linux + Windows) | `.github/workflows/ci.yml` | — |
+| 22 | Windows desktop app (Electron) with bundled Python and FFmpeg, built by GitHub Actions; separate user-data folder; automatic software-graphics fallback | `desktop/`, `scripts/desktop/`, `lib/paths.mjs`, `.github/workflows/desktop.yml` | `npm run desktop:smoke` |
+| 23 | KoeChara branding and icon (with RuiC-2D credit) | `public/index.html`, `public/brand/koechara*.png`, `desktop/icon.*` | manual |
 
-Automated tests went from **6 to 67**.
+Automated tests went from **6 to 69**.
 
 ## How the main features work
 
